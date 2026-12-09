@@ -17,6 +17,7 @@ const only=process.argv.slice(2);
     await page.goto('file://'+path.resolve(__dirname,'../docs/cyberquest-'+q.id+'.html'));
     await page.fill('#teamname','TestTeam');await page.click('#startbtn');
     const total=q.challenges.reduce((a,c)=>a+c.pts,0);let bad=0;
+    for(const h of ['index.html','cyberquest-lockdown.html','../CyberLearn/'])if(!(await page.$(`.sitebar nav a[href="${h}"]`))){console.log('  ✗ site bar has no link to',h);bad++}
     if(!(await page.$('a.back[href="index.html"]'))){console.log('  ✗ no link back to the CyberQuest landing page');bad++}
     const learn='../CyberLearn/'+(q.learn||q.id+'.html');
     if(!(await page.$(`a.back[href="${learn}"]`))){console.log('  ✗ no link to the CyberLearn lesson',learn);bad++}
@@ -62,6 +63,8 @@ const only=process.argv.slice(2);
     await page.reload();
     if(!(await page.textContent('#welcome')).includes('Resume TestTeam'))no('progress was not saved');
     const idx=fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8');
+    for(const f of ['index.html','CyberQuest.html','cyberquest-lockdown.html']){const h=fs.readFileSync(path.join(__dirname,'../docs/',f),'utf8');if((h.match(/class="sitebar"/g)||[]).length!==1)no(f+' should have exactly one site bar')}
+    if(!(await page.$('.sitebar nav a.on[href="cyberquest-lockdown.html"]')))no('Lockdown is not highlighted in the site bar');
     if(!idx.includes('href="cyberquest-lockdown.html"'))no('landing page does not link to Lockdown');
     if(errs.length)no('browser errors:\n   '+errs.join('\n   '));
     console.log((bad?'FAIL':'PASS')+'  lockdown  (team adventure, '+acts+' acts)');fail+=bad;await page.close();

@@ -13,6 +13,25 @@ const H=require('./tools/helpers');
 /* CyberLearn, the companion knowledge hub, is published next to this site (https://<you>.github.io/CyberLearn/).
    Each quest links to the lesson with the same id (override with learn: 'page.html' in the quest file). */
 const LEARN_BASE='../CyberLearn/';
+
+/* the site bar across the top of every page, matching CyberLearn's. cur = 'quests' | 'lockdown' */
+function withSiteBar(html,cur){
+  const on=k=>k===cur?' class="on"':'';
+  const css=`<!--sitebar--><style>
+.sitebar{background:#0a0e14;border-bottom:1px solid #243044;position:relative;z-index:30}
+.sitebar-in{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.sitebar .sitelogo{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-weight:700;color:#39ff88;text-decoration:none;font-size:18px;letter-spacing:.5px}
+.sitebar .sitelogo span{color:#8a9ab2;font-weight:400}
+.sitebar nav{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.sitebar nav a{color:#8a9ab2;text-decoration:none;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:13px;padding:6px 12px;border:1px solid #243044;border-radius:8px}
+.sitebar nav a:hover,.sitebar nav a.on{color:#0a0e14;background:#39ff88;border-color:#39ff88}
+@media print{.sitebar{display:none}}
+</style><!--/sitebar-->`;
+  const bar=`<!--sitebar--><div class="sitebar"><div class="sitebar-in"><a class="sitelogo" href="index.html">CYBER<span>QUEST</span></a>
+<nav aria-label="CyberQuest"><a href="index.html"${on('quests')}>Quests</a><a href="cyberquest-lockdown.html"${on('lockdown')}>Lockdown</a><a href="${LEARN_BASE}" target="_blank" rel="noopener">CyberLearn ↗</a></nav></div></div><!--/sitebar-->`;
+  html=html.replace(/<!--sitebar-->[\s\S]*?<!--\/sitebar-->\n?/g,'');
+  return html.replace('</head>',css+'\n</head>').replace(/<body([^>]*)>\n?/,(m,a)=>`<body${a}>\n${bar}\n`);
+}
 const ids=process.argv.slice(2);
 const files=fs.readdirSync(path.join(__dirname,'quests')).filter(f=>f.endsWith('.js')&&!f.endsWith('.widgets.js')).sort();
 const built=[];
@@ -83,7 +102,7 @@ ${injectLab(js,q)}
 `;
   fs.mkdirSync(path.join(__dirname,'docs'),{recursive:true});
   const out=`docs/cyberquest-${q.id}.html`;
-  fs.writeFileSync(path.join(__dirname,out),html);
+  fs.writeFileSync(path.join(__dirname,out),withSiteBar(html,'quests'));
   built.push({id:q.id,name:q.name,subtitle:q.subtitle,icon:q.icon,out,count:DATA.length,pts:DATA.reduce((a,c)=>a+c.pts,0),blurb:q.blurb});
   console.log('built',out,DATA.length+' challenges',DATA.reduce((a,c)=>a+c.pts,0)+' pts',(html.length/1024).toFixed(0)+' KB');
 }
@@ -98,10 +117,14 @@ const ADVENTURES=[
 for(const a of ADVENTURES){
   if(ids.length&&!ids.includes(a.id))continue;
   const out=`docs/cyberquest-${a.id}.html`;
-  fs.copyFileSync(path.join(__dirname,'adventures',a.id+'.html'),path.join(__dirname,out));
+  fs.writeFileSync(path.join(__dirname,out),withSiteBar(R('adventures/'+a.id+'.html'),a.id));
   console.log('copied',out);
 }
-if(!ids.length)writeIndex(built,ADVENTURES);
+if(!ids.length){
+  /* the original day-event page is hand-written; only its site bar is kept up to date here */
+  fs.writeFileSync(path.join(__dirname,'docs/CyberQuest.html'),withSiteBar(R('docs/CyberQuest.html'),'quests'));
+  writeIndex(built,ADVENTURES);
+}
 
 
 /* lab data may contain functions (e.g. dynamic pages); serialise them as code */
@@ -122,7 +145,7 @@ function writeIndex(built,adventures){
   const cards=[card('CyberQuest.html','🎯','CyberQuest','The day-event edition','The original 90-minute challenge: a taste of every category, with a simulated pen-testing lab.','25 challenges &middot; all topics')]
     .concat(built.map(b=>card(path.basename(b.out),b.icon,b.name,b.subtitle,b.blurb,b.count+' challenges &middot; '+b.pts+' points'))).join('\n');
   const advCards=adventures.map(a=>card(`cyberquest-${a.id}.html`,a.icon,a.name,a.subtitle,a.blurb,a.meta)).join('\n');
-  fs.writeFileSync(path.join(__dirname,'docs/index.html'),`<!DOCTYPE html>
+  fs.writeFileSync(path.join(__dirname,'docs/index.html'),withSiteBar(`<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CyberQuest – cyber challenge collection</title>
 <style>
 :root{--bg:#0a0e14;--panel:#111823;--line:#243044;--text:#d6e2f0;--dim:#7e8ea6;--green:#39ff88;--cyan:#38d6ff;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
@@ -160,6 +183,6 @@ ${advCards}
 <li><a href="https://www.ncsc.gov.uk/cyberfirst">NCSC CyberFirst</a>: UK government programme with courses and opportunities for young people.</li>
 </ul>
 <footer>CyberQuest &middot; every system, person and company in the challenges is fictional.</footer></div></body></html>
-`);
+`,'quests'));
   console.log('wrote docs/index.html');
 }

@@ -162,8 +162,20 @@ table.sum td:last-child,table.sum th:last-child{text-align:right}
 .pace b{font-family:var(--mono);color:var(--cyan)}
 @media(max-width:560px){.stat{font-size:12px;padding:4px 7px}h1{font-size:23px}}
 </style>
+<!--sitebar--><style>
+.sitebar{background:#0a0e14;border-bottom:1px solid #243044;position:relative;z-index:30}
+.sitebar-in{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.sitebar .sitelogo{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-weight:700;color:#39ff88;text-decoration:none;font-size:18px;letter-spacing:.5px}
+.sitebar .sitelogo span{color:#8a9ab2;font-weight:400}
+.sitebar nav{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.sitebar nav a{color:#8a9ab2;text-decoration:none;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:13px;padding:6px 12px;border:1px solid #243044;border-radius:8px}
+.sitebar nav a:hover,.sitebar nav a.on{color:#0a0e14;background:#39ff88;border-color:#39ff88}
+@media print{.sitebar{display:none}}
+</style><!--/sitebar-->
 </head>
 <body>
+<!--sitebar--><div class="sitebar"><div class="sitebar-in"><a class="sitelogo" href="index.html">CYBER<span>QUEST</span></a>
+<nav aria-label="CyberQuest"><a href="index.html" class="on">Quests</a><a href="cyberquest-lockdown.html">Lockdown</a><a href="../CyberLearn/" target="_blank" rel="noopener">CyberLearn ↗</a></nav></div></div><!--/sitebar-->
 
 <!-- ============ WELCOME ============ -->
 <section id="welcome" class="hidden">
