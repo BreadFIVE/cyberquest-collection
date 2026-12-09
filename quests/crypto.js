@@ -45,7 +45,7 @@ module.exports=H=>{
       {id:'cr_atbash',cat:'classical',title:'Mirror, Mirror',pts:100,diff:1,flag:F.atbash,
        body:`<p>Atbash is an ancient cipher with <b>no key at all</b>: the alphabet is simply reversed, so A becomes Z, B becomes Y, and so on.</p>${cipher(H.atbash(F.atbash))}<p>Because it has no key, anyone who knows the method can read it. That is a big lesson in itself: <i>security should not depend on keeping the method secret.</i></p>`,
        hints:['Try the Toolkit&rsquo;s <b>Atbash</b> button.','Atbash is its own inverse: running it twice gets you back where you started.']},
-      {id:'cr_vig',cat:'classical',title:"Vigen&egrave;re's Vault",pts:125,diff:2,flag:F.vig,
+      {id:'cr_vig',cat:'classical',title:"Vigenère's Vault",pts:125,diff:2,flag:F.vig,
        body:`<p>A polyalphabetic cipher: a repeating keyword decides how far each letter is shifted, so the same plaintext letter can encrypt to different letters. For centuries people called it <i>le chiffre ind&eacute;chiffrable</i> &ndash; "the unbreakable cipher".</p>${cipher(H.vig(F.vig,'turing'))}<p>The key is the surname of the mathematician who led the effort to break Enigma at Bletchley Park (lowercase, no spaces).</p>`,
        hints:['The key is a famous British mathematician and codebreaker, born 1912. Surname only.','Toolkit &rarr; Vigen&egrave;re key: <code>turing</code> &rarr; paste the ciphertext in Input &rarr; <b>Decrypt</b>.']},
       {id:'cr_rail',cat:'classical',title:'Zig-Zag',pts:150,diff:2,flag:F.rail,
