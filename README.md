@@ -21,14 +21,6 @@ Single-file capture-the-flag challenge sets for GCSE and T-level students. Each 
 |---|---|---|
 | [`cyberquest-lockdown.html`](docs/cyberquest-lockdown.html) | **Lockdown**: an incident response choose-your-own-adventure. A fictional college is hit by ransomware the week before exams and the team makes the calls across seven acts | ~60 min |
 
-### Activities
-
-| Activity | Topic | Length |
-|---|---|---|
-| [`cyberquest-roles.html`](docs/cyberquest-roles.html) | **Which cyber role suits you?**: ten questions about what you enjoy, matched to nine roles (SOC analyst, penetration tester, forensics, cryptographer, threat intelligence, application security, network security, security awareness, risk and policy). Each result links to its CyberLearn lesson and CyberQuest set | ~3 min |
-
-Activities are hand-written standalone pages in `activities/<id>.html`, listed in `ACTIVITIES` in `build.js` and copied to `docs/cyberquest-<id>.html` like adventures. The role quiz remembers only the last result, on the learner's own device.
-
 Adventures have no flags. Teams discuss each act, choose, and four hidden meters (trust, data safety, cost, morale) decide the ending. Lockdown links to the matching [CyberLearn](../CyberLearn/) lesson.
 
 Every category from the original day event now has its own deep dive. Adding another quest takes a single data file (see below).
@@ -54,7 +46,6 @@ engine/        the shared engine: style.css, body.html, core.js, toolkit.js, wid
 quests/        one data file per quest (plus optional <quest>.widgets.js for quest-specific mini-apps)
 tools/         build helpers and the test harness
 adventures/    hand-written standalone team adventures, copied into docs/ by the build
-activities/    other hand-written standalone pages (the role quiz), copied into docs/ by the build
 docs/          the built, ready-to-publish files (what GitHub Pages serves)
 build.js       assembles engine + quest data into one standalone HTML file per quest
 ```

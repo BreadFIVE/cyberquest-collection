@@ -69,45 +69,5 @@ const only=process.argv.slice(2);
     if(errs.length)no('browser errors:\n   '+errs.join('\n   '));
     console.log((bad?'FAIL':'PASS')+'  lockdown  (team adventure, '+acts+' acts)');fail+=bad;await page.close();
   }
-  /* activities: the role quiz (activities/roles.html) */
-  if(!only.length||only.includes('roles')){
-    const page=await browser.newPage();const errs=[];let bad=0;const no=m=>{console.log('  ✗ '+m);bad++};
-    page.on('pageerror',e=>errs.push('pageerror: '+e.message));page.on('console',m=>{if(m.type()==='error')errs.push('console: '+m.text())});
-    const url='file://'+path.resolve(__dirname,'../docs/cyberquest-roles.html');
-    await page.goto(url);
-    if(!(await page.title()).includes('Which Cyber Role'))no('unexpected page title');
-    if(!(await page.$('a.back[href="index.html"]')))no('no link back to the CyberQuest landing page');
-    if(!(await page.$('.sitebar nav a.on[href="cyberquest-roles.html"]')))no('the role quiz is not highlighted in the site bar');
-    const {roles,qs}=await page.evaluate(()=>({roles:Object.fromEntries(Object.entries(ROLES).map(([k,r])=>[k,{name:r.name,lesson:r.lesson[0],quest:r.quest[0]}])),qs:QS.map(q=>q.o.map(o=>o[1]))}));
-    const learnDocs=path.resolve(__dirname,'../../CyberLearn/docs');
-    for(const [id,r] of Object.entries(roles)){
-      if(!fs.existsSync(path.resolve(__dirname,'../docs',r.quest)))no(id+': quest page does not exist '+r.quest);
-      if(fs.existsSync(learnDocs)&&!fs.existsSync(path.join(learnDocs,r.lesson)))no(id+': CyberLearn has no page '+r.lesson);
-    }
-    if(qs.some(o=>o.length!==4))no('every question needs four options');
-    /* every role must be reachable: answer each question with the option that favours it most */
-    for(const [id,r] of Object.entries(roles)){
-      await page.goto(url);await page.click('#startBtn');
-      for(const o of qs){const best=o.reduce((b,w,i)=>(w[id]||0)>(o[b][id]||0)?i:b,0);await page.click(`#qOpts .opt[data-i="${best}"]`)}
-      const top=await page.textContent('#topRole');
-      if(top!==r.name)no(`answers favouring ${r.name} gave ${top}`);
-      if((await page.$$('#result .mini[data-role]')).length!==2)no('result should suggest two more roles');
-      if(!(await page.$(`#result a[href="../CyberLearn/${r.lesson}"]`))||!(await page.$(`#result a[href="${r.quest}"]`)))no(id+': result does not link to its lesson and quest');
-    }
-    /* back button keeps earlier answers */
-    await page.goto(url);await page.click('#startBtn');await page.click('#qOpts .opt[data-i="2"]');await page.click('#prevBtn');
-    if((await page.textContent('#qNum'))!=='Question 1 of '+qs.length||!(await page.$('#qOpts .opt[data-i="2"][aria-pressed="true"]')))no('back button did not return to question 1 with its answer');
-    /* last result is remembered on reload; browse all roles */
-    await page.reload();
-    if(!(await page.textContent('#lastResult')).includes('Last time on this device'))no('last result is not remembered');
-    await page.click('#allBtn');
-    if((await page.$$('#allRoles .mini[data-role]')).length!==Object.keys(roles).length)no('browse all roles does not list every role');
-    await page.setViewportSize({width:390,height:800});await page.click('#startBtn2');
-    const w=await page.evaluate(()=>[document.documentElement.scrollWidth,document.documentElement.clientWidth]);if(w[0]>w[1]+1)no('does not fit a phone screen ('+w+')');
-    const idx=fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8');
-    if(!idx.includes('href="cyberquest-roles.html"'))no('landing page does not link to the role quiz');
-    if(errs.length)no('browser errors:\n   '+errs.join('\n   '));
-    console.log((bad?'FAIL':'PASS')+'  roles  (quiz, '+Object.keys(roles).length+' roles, '+qs.length+' questions)');fail+=bad;await page.close();
-  }
   await browser.close();process.exit(fail?1:0);
 })();
