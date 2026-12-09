@@ -28,7 +28,7 @@ function withSiteBar(html,cur){
 @media print{.sitebar{display:none}}
 </style><!--/sitebar-->`;
   const bar=`<!--sitebar--><div class="sitebar"><div class="sitebar-in"><a class="sitelogo" href="index.html">CYBER<span>QUEST</span></a>
-<nav aria-label="CyberQuest"><a href="index.html"${on('quests')}>Quests</a><a href="cyberquest-lockdown.html"${on('lockdown')}>Lockdown</a><a href="${LEARN_BASE}" target="_blank" rel="noopener">CyberLearn ↗</a></nav></div></div><!--/sitebar-->`;
+<nav aria-label="CyberQuest"><a href="index.html"${on('quests')}>Quests</a><a href="cyberquest-lockdown.html"${on('lockdown')}>Lockdown</a><a href="cyberquest-roles.html"${on('roles')}>Role quiz</a><a href="${LEARN_BASE}" target="_blank" rel="noopener">CyberLearn ↗</a></nav></div></div><!--/sitebar-->`;
   html=html.replace(/<!--sitebar-->[\s\S]*?<!--\/sitebar-->\n?/g,'');
   return html.replace('</head>',css+'\n</head>').replace(/<body([^>]*)>\n?/,(m,a)=>`<body${a}>\n${bar}\n`);
 }
@@ -120,10 +120,22 @@ for(const a of ADVENTURES){
   fs.writeFileSync(path.join(__dirname,out),withSiteBar(R('adventures/'+a.id+'.html'),a.id));
   console.log('copied',out);
 }
+/* activities: other hand-written standalone pages in activities/<id>.html, copied as they are */
+const ACTIVITIES=[
+  {id:'roles',name:'Which cyber role suits you?',subtitle:'Careers quiz',icon:'&#129517;',
+   blurb:'Ten quick questions about what you enjoy, matched to nine cyber security roles, each with a lesson to read and challenges to try.',
+   meta:'Solo quiz &middot; 10 questions &middot; ~3 min'},
+];
+for(const a of ACTIVITIES){
+  if(ids.length&&!ids.includes(a.id))continue;
+  const out=`docs/cyberquest-${a.id}.html`;
+  fs.writeFileSync(path.join(__dirname,out),withSiteBar(R('activities/'+a.id+'.html'),a.id));
+  console.log('copied',out);
+}
 if(!ids.length){
   /* the original day-event page is hand-written; only its site bar is kept up to date here */
   fs.writeFileSync(path.join(__dirname,'docs/CyberQuest.html'),withSiteBar(R('docs/CyberQuest.html'),'quests'));
-  writeIndex(built,ADVENTURES);
+  writeIndex(built,ADVENTURES,ACTIVITIES);
 }
 
 
@@ -140,10 +152,11 @@ function injectLab(js,q){
 }
 
 /* landing page for GitHub Pages (docs/index.html) */
-function writeIndex(built,adventures){
+function writeIndex(built,adventures,activities){
   const card=(href,icon,name,sub,blurb,meta)=>`<a class="q" href="${href}"><div class="i">${icon}</div><div><h3>${name}</h3><div class="s">${sub}</div><p>${blurb}</p><div class="m">${meta}</div></div></a>`;
   const cards=[card('CyberQuest.html','🎯','CyberQuest','The day-event edition','The original 90-minute challenge: a taste of every category, with a simulated pen-testing lab.','25 challenges &middot; all topics')]
     .concat(built.map(b=>card(path.basename(b.out),b.icon,b.name,b.subtitle,b.blurb,b.count+' challenges &middot; '+b.pts+' points'))).join('\n');
+  const actCards=activities.map(a=>card(`cyberquest-${a.id}.html`,a.icon,a.name,a.subtitle,a.blurb,a.meta)).join('\n');
   const advCards=adventures.map(a=>card(`cyberquest-${a.id}.html`,a.icon,a.name,a.subtitle,a.blurb,a.meta)).join('\n');
   fs.writeFileSync(path.join(__dirname,'docs/index.html'),withSiteBar(`<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CyberQuest – cyber challenge collection</title>
@@ -163,6 +176,9 @@ ul{padding-left:20px;color:var(--dim)}li{margin:6px 0}a{color:var(--cyan)}
 footer{color:var(--dim);font-size:12px;padding:30px 0 50px}
 </style></head><body><div class="w">
 <header><div class="logo">CYBER<span>QUEST</span></div><p class="learn"><a href="${LEARN_BASE}">&#128218; New to a topic? Read the lessons on CyberLearn &#8599;</a></p><p class="lead">Capture-the-flag challenges for GCSE and T-level students. Start with the day-event edition, then dive deeper into any topic at your own pace. Everything runs in your browser: no accounts, no installs.</p></header>
+<h2>Find your path</h2><div class="grid">
+${actCards}
+</div>
 <h2>Choose a quest</h2><div class="grid">
 ${cards}
 </div>
