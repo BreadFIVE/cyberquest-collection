@@ -10,6 +10,9 @@ const norm=(f,loose)=>{f=f.trim().toLowerCase();return loose?f.replace(/[^a-z0-9
 const hashFlag=(f,loose)=>cyrb53(norm(f,loose)).toString(36);
 
 const H=require('./tools/helpers');
+/* CyberLearn, the companion knowledge hub, is published next to this site (https://<you>.github.io/CyberLearn/).
+   Each quest links to the lesson with the same id (override with learn: 'page.html' in the quest file). */
+const LEARN_BASE='../CyberLearn/';
 const ids=process.argv.slice(2);
 const files=fs.readdirSync(path.join(__dirname,'quests')).filter(f=>f.endsWith('.js')&&!f.endsWith('.widgets.js')).sort();
 const built=[];
@@ -43,7 +46,7 @@ for(const f of files){
     </div>
   </section>`:'';
   const body=R('engine/body.html')
-    .replace(/{{SUBTITLE}}/g,q.subtitle).replace(/{{SHORTNAME}}/g,q.name).replace(/{{WELCOME_LEAD}}/g,q.lead)
+    .replace(/{{SUBTITLE}}/g,q.subtitle).replace(/{{SHORTNAME}}/g,q.name).replace(/{{LEARN}}/g,LEARN_BASE+(q.learn||q.id+'.html')).replace(/{{WELCOME_LEAD}}/g,q.lead)
     .replace(/{{MINUTES}}/g,String(min)).replace('{{RULES_EXTRA}}',(q.rulesExtra||[]).map(x=>`<li>${x}</li>`).join('\n      '))
     .replace('{{TABS}}',tabs).replace('{{LAB_SECTION}}',labSec)
     .replace('{{PACING}}',q.pacing.map(([a,b])=>`<b>${a}</b><span>${b}</span>`).join('\n        '))
@@ -133,9 +136,10 @@ a.q:hover{border-color:var(--cyan);transform:translateY(-2px)}a.q .i{font-size:3
 a.q p{margin:0 0 8px;font-size:14.5px;color:var(--dim)}a.q .m{font-family:var(--mono);font-size:12px;color:var(--green)}
 ul{padding-left:20px;color:var(--dim)}li{margin:6px 0}a{color:var(--cyan)}
 .note{border-left:3px solid #ffc247;background:#ffc2470f;padding:10px 14px;border-radius:0 8px 8px 0;font-size:14px;margin:24px 0}
+.learn{margin:6px 0 0;font-size:14.5px}
 footer{color:var(--dim);font-size:12px;padding:30px 0 50px}
 </style></head><body><div class="w">
-<header><div class="logo">CYBER<span>QUEST</span></div><p class="lead">Capture-the-flag challenges for GCSE and T-level students. Start with the day-event edition, then dive deeper into any topic at your own pace. Everything runs in your browser: no accounts, no installs.</p></header>
+<header><div class="logo">CYBER<span>QUEST</span></div><p class="learn"><a href="${LEARN_BASE}">&#128218; New to a topic? Read the lessons on CyberLearn &#8599;</a></p><p class="lead">Capture-the-flag challenges for GCSE and T-level students. Start with the day-event edition, then dive deeper into any topic at your own pace. Everything runs in your browser: no accounts, no installs.</p></header>
 <h2>Choose a quest</h2><div class="grid">
 ${cards}
 </div>
@@ -152,7 +156,7 @@ ${advCards}
 <li><a href="https://tryhackme.com">TryHackMe</a>: guided, browser-based hacking labs with beginner learning paths (some content is free).</li>
 <li><a href="https://picoctf.org">picoCTF</a>: free CTF platform and practice gym aimed at students.</li>
 <li><a href="https://overthewire.org/wargames/">OverTheWire</a>: free wargames that teach Linux and security skills step by step.</li>
-<li><a href="../CyberLearn/">CyberLearn</a>: short lessons that explain the ideas behind every quest.</li>
+<li><a href="${LEARN_BASE}">CyberLearn</a>: short lessons that explain the ideas behind every quest.</li>
 <li><a href="https://www.ncsc.gov.uk/cyberfirst">NCSC CyberFirst</a>: UK government programme with courses and opportunities for young people.</li>
 </ul>
 <footer>CyberQuest &middot; every system, person and company in the challenges is fictional.</footer></div></body></html>
