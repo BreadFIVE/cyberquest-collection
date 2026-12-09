@@ -146,14 +146,16 @@ function showReport(timeUp){
     <p class="lead">${esc(CONFIG.name)} · Team <b>${esc(S.team)}</b> · <b style="color:var(--amber)">${score()}</b> / ${total()} points · ${Object.keys(S.solved).length}/${DATA.length} flags${missed?'':' · 🏆 PERFECT'}</p>
     <table class="sum"><tr><th>Challenge</th><th>Category</th><th>Points</th></tr>${rows||'<tr><td colspan="3">No flags yet – keep hunting!</td></tr>'}</table>
     <div class="row" style="margin-top:16px"><button class="btn" id="copyRep">📋 Copy summary</button><button class="btn sec" id="closeRep">Close</button></div>
-    <p class="lead" style="font-size:13px">Show this screen to your host to log your score.</p>`;
-  $('#modal').classList.remove('hidden');
+    <p class="lead" style="font-size:13px">Show this screen to your host to log your score.</p>${certSection(certInfo())}`;
+  $('#modal').classList.remove('hidden');wireCert(certInfo());
   $('.mclose',mb).onclick=closeModal;$('#closeRep').onclick=closeModal;
   $('#copyRep').onclick=()=>{
     const t=`CyberQuest ${CONFIG.name} – Team ${S.team}: ${score()}/${total()} pts, ${Object.keys(S.solved).length}/${DATA.length} flags`;
     (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Copied!'),()=>toast(t));
   };
 }
+const certInfo=()=>({quest:'CyberQuest: '+CONFIG.name,subtitle:CONFIG.subtitle,team:S.team,score:score(),total:total(),solved:Object.keys(S.solved).length,count:DATA.length,
+  cats:Object.keys(CATS).filter(k=>DATA.some(c=>c.cat===k&&S.solved[c.id])).map(k=>CATS[k].name)});
 $('#reportBtn').onclick=()=>showReport(false);
 $('#finishBtn').onclick=()=>{if(confirm('Finish now? Your clock stops and submissions close.')){S.ended=true;S.endedAt=Date.now();save();tick();showReport(false)}};
 $('#hostPlus').onclick=()=>{S.extra=(S.extra||0)+600;S.ended=false;save();tick();toast('+10 minutes')};

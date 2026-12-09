@@ -38,11 +38,12 @@ Every category from the original day event now has its own deep dive. Adding ano
 * Default clock is 90 minutes. Change it with `?minutes=45` on the URL.
 * Add `?host` to the URL to reveal host controls on the Briefing tab (+10 minutes, reset this browser).
 * Teams show the final report screen to the host to log their score.
+* The report screen can **print certificates**: one for the team, or one per student (type a name per line). Each is an A4 landscape page with the quest, score, flags, the skills practised, the date and a line for the host to sign. Names are used only for printing and are never saved. Use the browser's "Save as PDF" to email them instead.
 
 ## How it works
 
 ```
-engine/        the shared engine: style.css, body.html, core.js, toolkit.js, widgets.js, lab.js
+engine/        the shared engine: style.css, body.html, core.js, certificate.js, toolkit.js, widgets.js, lab.js
 quests/        one data file per quest (plus optional <quest>.widgets.js for quest-specific mini-apps)
 tools/         build helpers and the test harness
 adventures/    hand-written standalone team adventures, copied into docs/ by the build

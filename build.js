@@ -75,7 +75,7 @@ for(const f of files){
     'const CONFIG='+JSON.stringify(CONFIG)+';',
     'const DATA='+JSON.stringify(DATA)+';',
     'const ENC='+JSON.stringify(ENC)+';',
-    R('engine/core.js'),R('engine/widgets.js'),qWidgets,R('engine/toolkit.js'),q.lab?R('engine/lab.js'):'',
+    R('engine/core.js'),R('engine/certificate.js'),R('engine/widgets.js'),qWidgets,R('engine/toolkit.js'),q.lab?R('engine/lab.js'):'',
     'boot();'].join('\n');
   const html=`<!DOCTYPE html>
 <html lang="en">
@@ -121,8 +121,8 @@ for(const a of ADVENTURES){
   console.log('copied',out);
 }
 if(!ids.length){
-  /* the original day-event page is hand-written; only its site bar is kept up to date here */
-  fs.writeFileSync(path.join(__dirname,'docs/CyberQuest.html'),withSiteBar(R('docs/CyberQuest.html'),'quests'));
+  /* the original day-event page is hand-written; only its site bar and certificate code are kept up to date here */
+  fs.writeFileSync(path.join(__dirname,'docs/CyberQuest.html'),withCertificate(withSiteBar(R('docs/CyberQuest.html'),'quests')));
   writeIndex(built,ADVENTURES);
 }
 
@@ -185,4 +185,12 @@ ${advCards}
 <footer>CyberQuest &middot; every system, person and company in the challenges is fictional.</footer></div></body></html>
 `,'quests'));
   console.log('wrote docs/index.html');
+}
+
+/* keep the certificate code in the hand-written CyberQuest.html in step with engine/certificate.js */
+function withCertificate(html){
+  const cert=R('engine/certificate.js').trim(),re=/\/\*CERT-START\*\/[\s\S]*?\/\*CERT-END\*\//;
+  if(re.test(html))return html.replace(re,()=>cert);
+  const i=html.lastIndexOf('</script>');if(i<0)throw new Error('CyberQuest.html has no script to add certificates to');
+  return html.slice(0,i)+cert+'\n'+html.slice(i);
 }
