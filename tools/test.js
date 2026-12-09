@@ -38,5 +38,28 @@ const only=process.argv.slice(2);
     if(errs.length){console.log('  ✗ browser errors:\n   '+errs.join('\n   '));bad++}
     console.log((bad?'FAIL':'PASS')+'  '+q.id+'  ('+q.challenges.length+' challenges, '+total+' pts)');fail+=bad;await page.close();
   }
+  /* team adventures (adventures/<id>.html, copied into docs/ by build.js) */
+  if(!only.length||only.includes('lockdown')){
+    const page=await browser.newPage();const errs=[];let bad=0;const no=m=>{console.log('  ✗ '+m);bad++};
+    page.on('pageerror',e=>errs.push('pageerror: '+e.message));page.on('console',m=>{if(m.type()==='error')errs.push('console: '+m.text())});
+    await page.goto('file://'+path.resolve(__dirname,'../docs/cyberquest-lockdown.html'));
+    if(await page.title()!=='CyberQuest: Lockdown')no('unexpected page title');
+    if(!(await page.$('a.back[href="index.html"]')))no('no link back to the CyberQuest landing page');
+    if(!(await page.$('a[href="../CyberLearn/blueteam.html#incident-response"]')))no('no link to the CyberLearn incident response lesson');
+    await page.fill('#teamname','TestTeam');await page.click('#startbtn');
+    let acts=0;
+    for(let n=0;n<20&&!(await page.$('#again'));n++){
+      await page.click('#tab-story .ch:not([disabled])');acts++;
+      await page.click('#next');
+    }
+    if(acts!==7)no('expected 7 acts before the ending, played '+acts);
+    if(!(await page.$('#again')))no('never reached an ending');
+    await page.reload();
+    if(!(await page.textContent('#welcome')).includes('Resume TestTeam'))no('progress was not saved');
+    const idx=fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8');
+    if(!idx.includes('href="cyberquest-lockdown.html"'))no('landing page does not link to Lockdown');
+    if(errs.length)no('browser errors:\n   '+errs.join('\n   '));
+    console.log((bad?'FAIL':'PASS')+'  lockdown  (team adventure, '+acts+' acts)');fail+=bad;await page.close();
+  }
   await browser.close();process.exit(fail?1:0);
 })();

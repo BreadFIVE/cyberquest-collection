@@ -85,7 +85,20 @@ ${injectLab(js,q)}
   console.log('built',out,DATA.length+' challenges',DATA.reduce((a,c)=>a+c.pts,0)+' pts',(html.length/1024).toFixed(0)+' KB');
 }
 fs.writeFileSync(path.join(__dirname,'docs/manifest.json'),JSON.stringify(built,null,1));
-if(!ids.length)writeIndex(built);
+
+/* team adventures: hand-written standalone pages in adventures/<id>.html, copied as they are */
+const ADVENTURES=[
+  {id:'lockdown',name:'Lockdown',subtitle:'Incident response story',icon:'🚨',
+   blurb:'A fictional college is hit by ransomware the week before exams. Your team makes the calls across seven acts, and every choice changes what happens next.',
+   meta:'Team adventure &middot; 7 acts &middot; ~60 min'},
+];
+for(const a of ADVENTURES){
+  if(ids.length&&!ids.includes(a.id))continue;
+  const out=`docs/cyberquest-${a.id}.html`;
+  fs.copyFileSync(path.join(__dirname,'adventures',a.id+'.html'),path.join(__dirname,out));
+  console.log('copied',out);
+}
+if(!ids.length)writeIndex(built,ADVENTURES);
 
 
 /* lab data may contain functions (e.g. dynamic pages); serialise them as code */
@@ -101,10 +114,11 @@ function injectLab(js,q){
 }
 
 /* landing page for GitHub Pages (docs/index.html) */
-function writeIndex(built){
+function writeIndex(built,adventures){
   const card=(href,icon,name,sub,blurb,meta)=>`<a class="q" href="${href}"><div class="i">${icon}</div><div><h3>${name}</h3><div class="s">${sub}</div><p>${blurb}</p><div class="m">${meta}</div></div></a>`;
   const cards=[card('CyberQuest.html','🎯','CyberQuest','The day-event edition','The original 90-minute challenge: a taste of every category, with a simulated pen-testing lab.','25 challenges &middot; all topics')]
     .concat(built.map(b=>card(path.basename(b.out),b.icon,b.name,b.subtitle,b.blurb,b.count+' challenges &middot; '+b.pts+' points'))).join('\n');
+  const advCards=adventures.map(a=>card(`cyberquest-${a.id}.html`,a.icon,a.name,a.subtitle,a.blurb,a.meta)).join('\n');
   fs.writeFileSync(path.join(__dirname,'docs/index.html'),`<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CyberQuest – cyber challenge collection</title>
 <style>
@@ -125,6 +139,9 @@ footer{color:var(--dim);font-size:12px;padding:30px 0 50px}
 <h2>Choose a quest</h2><div class="grid">
 ${cards}
 </div>
+<h2>Team adventures</h2><p class="lead">Choose-your-own-adventure scenarios for a whole class or small teams. No flags: you talk it through, decide, and live with the consequences.</p><div class="grid">
+${advCards}
+</div>
 <h2>How it works</h2><ul>
 <li>Each challenge hides a flag that looks like <code>CTF{something}</code>. Find it, submit it, bank the points.</li>
 <li>Hints are available but cost points. Progress saves in your browser.</li>
@@ -135,6 +152,7 @@ ${cards}
 <li><a href="https://tryhackme.com">TryHackMe</a>: guided, browser-based hacking labs with beginner learning paths (some content is free).</li>
 <li><a href="https://picoctf.org">picoCTF</a>: free CTF platform and practice gym aimed at students.</li>
 <li><a href="https://overthewire.org/wargames/">OverTheWire</a>: free wargames that teach Linux and security skills step by step.</li>
+<li><a href="../CyberLearn/">CyberLearn</a>: short lessons that explain the ideas behind every quest.</li>
 <li><a href="https://www.ncsc.gov.uk/cyberfirst">NCSC CyberFirst</a>: UK government programme with courses and opportunities for young people.</li>
 </ul>
 <footer>CyberQuest &middot; every system, person and company in the challenges is fictional.</footer></div></body></html>
