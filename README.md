@@ -15,6 +15,14 @@ Single-file capture-the-flag challenge sets for GCSE and T-level students. Each 
 | [`cyberquest-blueteam.html`](docs/cyberquest-blueteam.html) | **SOC Analyst**: alert triage, authentication and web log analysis, incident response, hardening | 16 |
 | [`cyberquest-linux.html`](docs/cyberquest-linux.html) | **Terminal Trainer**: navigation, files, find/grep/pipes and permissions in a simulated Linux shell | 18 |
 
+### Team adventures
+
+| Adventure | Topic | Length |
+|---|---|---|
+| [`cyberquest-lockdown.html`](docs/cyberquest-lockdown.html) | **Lockdown**: an incident response choose-your-own-adventure. A fictional college is hit by ransomware the week before exams and the team makes the calls across seven acts | ~60 min |
+
+Adventures have no flags. Teams discuss each act, choose, and four hidden meters (trust, data safety, cost, morale) decide the ending. Lockdown links to the matching [CyberLearn](../CyberLearn/) lesson.
+
 Every category from the original day event now has its own deep dive. Adding another quest takes a single data file (see below).
 
 ## Publishing on GitHub Pages
@@ -37,6 +45,7 @@ Every category from the original day event now has its own deep dive. Adding ano
 engine/        the shared engine: style.css, body.html, core.js, toolkit.js, widgets.js, lab.js
 quests/        one data file per quest (plus optional <quest>.widgets.js for quest-specific mini-apps)
 tools/         build helpers and the test harness
+adventures/    hand-written standalone team adventures, copied into docs/ by the build
 docs/          the built, ready-to-publish files (what GitHub Pages serves)
 build.js       assembles engine + quest data into one standalone HTML file per quest
 ```
@@ -83,6 +92,10 @@ Optional extras:
 * **A simulated terminal tab**: set `lab: { intro: '...', data: {...} }`. `quests/pentest.js` is a complete example (hosts, ports, web pages, an FTP server, SSH users, a file system and `sudo` rules).
 
 Then `npm run build` and write `tools/checks/<id>.js` so the test proves every puzzle is solvable.
+
+### Adding a team adventure
+
+Adventures are standalone pages, not engine quests. Put the page in `adventures/<id>.html`, add an entry to `ADVENTURES` in `build.js` (it becomes a card on the landing page), then `npm run build` copies it to `docs/cyberquest-<id>.html`.
 
 ### Content rules
 

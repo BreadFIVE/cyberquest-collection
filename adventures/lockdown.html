@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CyberQuest: Lockdown</title>
+<meta name="description" content="A choose-your-response incident story played as a team tabletop exercise: a fictional college is hit by phishing-led ransomware across seven acts.">
+<style>
+/* VOICE: CyberQuest house style, the incident-response story edition
+   IDEA: a SOC incident console: sticky status bar, case file panels, white mock-ups of real artefacts
+   PICTURE: the live scene: story panel, evidence mock-up, choice cards, decision timer in the top bar
+   COLOUR and TYPE: CyberQuest dark #0a0e14 with its two radial glows, alarm-red edition accent, system sans + mono labels
+   LAYOUT: CyberQuest welcome card, then header + tabs; story left, evidence right on wide screens, stacked on narrow */
+:root{--accent:#ff5d6c;--bg:#0a0e14;--panel:#111823;--panel2:#161f2e;--line:#243044;--text:#d6e2f0;--dim:#7e8ea6;--green:#39ff88;--cyan:#38d6ff;--amber:#ffc247;--red:#ff5d6c;
+--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;--sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.5}
+body{min-height:100vh;font-size:16px;overflow-x:clip;background-image:radial-gradient(circle at 15% -10%,#12304a55,transparent 45%),radial-gradient(circle at 100% 0,#4a162a44,transparent 40%);background-attachment:fixed}
+code,pre,.mono{font-family:var(--mono)}
+a{color:var(--cyan)}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.hidden{display:none!important}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+h1,h2,h3{line-height:1.2;margin:0 0 10px;text-wrap:balance}
+h1{font-size:28px}h2{font-size:22px}h3{font-size:18px}
+.lead{color:var(--dim);margin:0 0 16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}
+.btn{background:var(--accent);color:#2b0006;border:0;padding:11px 18px;border-radius:8px;font-weight:700;min-height:44px}
+.btn:hover{filter:brightness(1.1)}
+.btn.sec{background:var(--panel2);color:var(--text);border:1px solid var(--line);font-weight:500}
+.btn.sm{padding:6px 11px;font-size:13px;min-height:34px}
+.tag{display:inline-block;font-family:var(--mono);font-size:12px;padding:2px 9px;border-radius:99px;border:1px solid var(--line);color:var(--dim);margin:0 6px 6px 0}
+.tag.acc{color:var(--accent);border-color:#ff5d6c66}.tag.cy{color:var(--cyan);border-color:#38d6ff55}
+.ethics{border-left:3px solid var(--amber);background:#ffc2470f;padding:10px 14px;border-radius:0 8px 8px 0;margin:14px 0;font-size:14px}
+.talk{border-left:3px solid var(--cyan);background:#38d6ff0d;padding:10px 14px;border-radius:0 8px 8px 0;margin:16px 0;font-size:15px}
+.talk b{font-family:var(--mono);font-size:12px;color:var(--cyan);letter-spacing:1px;text-transform:uppercase;display:block;margin-bottom:2px}
+/* welcome */
+#welcome{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 12px}
+.welcome-card{max-width:720px;width:100%}
+.ascii{color:var(--accent);font-size:12px;line-height:1.15;margin:0 0 14px;overflow:auto}
+.subtitle{font-family:var(--mono);color:var(--cyan);letter-spacing:3px;text-transform:uppercase;font-size:13px;margin:-6px 0 14px}
+ul.rules{padding-left:20px;color:var(--dim);margin:0 0 6px}ul.rules li{margin:4px 0}ul.rules b{color:var(--text)}
+.optlbl{display:block;color:var(--dim);font-size:14px;margin:16px 0 6px}
+input[type=text]{width:100%;background:#0b111a;border:1px solid var(--line);color:var(--text);padding:10px 12px;border-radius:8px;font-family:var(--mono);font-size:16px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 14px;min-height:44px;text-align:left;font-size:14px}
+.seg button small{display:block;color:var(--dim);font-family:var(--mono);font-size:11.5px}
+.seg button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:#fff}
+/* header */
+header.top{position:sticky;top:0;z-index:20;background:#0a0e14ee;backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topin{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;padding:10px 0}
+.logo{font-family:var(--mono);font-weight:700;color:var(--accent);letter-spacing:.5px}
+.logo span{color:var(--dim);font-weight:400}.logo small{color:var(--dim);font-weight:400;font-size:11px;letter-spacing:1px;margin-left:8px}
+.stat{font-family:var(--mono);font-size:14px;background:var(--panel);border:1px solid var(--line);padding:5px 10px;border-radius:8px;white-space:nowrap}
+.stat b{color:var(--cyan)}
+.stat.timer b{color:var(--green);font-size:16px}.stat.timer.warn b{color:var(--amber)}.stat.timer.crit b{color:var(--red);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.35}}
+.spacer{flex:1}
+a.logo{text-decoration:none}
+.back{font-family:var(--mono);font-size:13px;color:var(--dim);text-decoration:none;padding:5px 10px;border:1px solid var(--line);border-radius:8px;white-space:nowrap}
+.back:hover{color:var(--bg);background:var(--cyan);border-color:var(--cyan)}
+.welcome-nav{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.bar{height:3px;background:var(--line)}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--cyan));transition:width .4s}
+nav.tabs{display:flex;gap:6px;padding:12px 0;flex-wrap:wrap}
+nav.tabs button{background:transparent;border:1px solid var(--line);color:var(--dim);padding:7px 14px;border-radius:8px;font-family:var(--mono);font-size:13px;min-height:36px}
+nav.tabs button.on{color:var(--bg);background:var(--accent);border-color:var(--accent);font-weight:700}
+nav.tabs button:hover:not(.on){color:var(--text);border-color:var(--dim)}
+/* scene */
+.scene{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"story ev" "choose ev";gap:16px;align-items:start;padding-bottom:40px}
+.story{grid-area:story}.ev{grid-area:ev;position:sticky;top:84px}.choose{grid-area:choose}
+.story h2{font-size:26px}
+.story p{margin:0 0 10px}
+.event{border-left:3px solid var(--amber);background:#ffc2470f;padding:10px 14px;border-radius:0 8px 8px 0;margin:10px 0 12px;font-size:15px}
+.event b{color:var(--amber)}
+.q{font-weight:700;font-size:19px;margin:0 0 12px}
+.choices{display:grid;gap:10px}
+.ch{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:start;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:left;transition:.15s;width:100%}
+.ch:hover{border-color:var(--accent);transform:translateY(-2px)}
+.ch .k{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);display:grid;place-items:center;font:700 14px var(--mono);color:var(--accent)}
+.ch .t{font-weight:700;display:block;margin-bottom:2px}
+.ch .d{color:var(--dim);font-size:14px}
+.ch.locked{cursor:not-allowed;border-style:dashed;background:transparent;opacity:.6}
+.ch.locked:hover{border-color:var(--line);transform:none}
+.ch.locked .k{color:var(--dim);font-size:13px}.ch.locked .t{color:var(--dim)}
+.ch .why{display:block;font:12.5px var(--mono);color:var(--dim)}
+.ch .unl{display:block;font:12px var(--mono);color:var(--green);margin-bottom:3px}
+.node.lk{opacity:.55}
+.evh{display:flex;justify-content:space-between;gap:8px;font-family:var(--mono);font-size:12px;color:var(--dim);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px}
+/* mock-ups */
+.email{border:1px solid #d0d7de;border-radius:10px;padding:14px;background:#fff;color:#1b1f23;font-size:14px}
+.email dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;margin:0 0 10px;font-size:13px}
+.email dt{color:#667}.email dd{margin:0;overflow-wrap:anywhere}
+.email .bd{border-top:1px solid #e3e6ea;padding-top:10px}
+.email .bd p{margin:0 0 8px}
+.fake{display:inline-block;background:#0969da;color:#fff;border-radius:6px;padding:7px 14px;margin:2px 0 8px;font-weight:600;font-size:13px}
+.hover{background:#fff8c5;border:1px dashed #bf8700;border-radius:6px;padding:7px 10px;font-size:12.5px;margin-top:8px;overflow-wrap:anywhere}
+pre.code{background:#0b111a;border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto;font-size:12.5px;margin:10px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;color:#cfe}
+pre.code .r{color:var(--red)}pre.code .y{color:var(--amber)}pre.code .g{color:var(--green)}
+.pkt{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12px;margin:10px 0 0}
+.pkt th,.pkt td{padding:5px 7px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.pkt th{color:var(--dim);font-weight:400}
+.pkt tr.hot td{color:#ffb3ba;background:#ff5d6c12}
+.sev{font-weight:700}.sev.h{color:var(--red)}.sev.m{color:var(--amber)}.sev.l{color:var(--green)}
+.chat{display:grid;gap:8px}
+.chat p{margin:0;background:#fff;color:#1b1f23;border-radius:12px;padding:8px 12px;font-size:14px}
+.chat p b{display:block;font-size:11.5px;color:#667}
+.chat p.them{background:#1c0b10;color:#ffd0d5;border:1px solid #5a1d28}.chat p.them b{color:#ff8a96}
+.ransom{background:#05080c;border:1px solid #5a1d28;border-radius:10px;padding:14px;font:13px/1.55 var(--mono);color:#ffd0d5}
+.ransom strong{color:var(--red)}
+.redact{background:#1b1f23;color:#1b1f23;border-radius:2px;padding:0 3px}
+.check{list-style:none;padding:0;margin:0;display:grid;gap:6px;font-family:var(--mono);font-size:13px}
+.check li{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;display:flex;justify-content:space-between;gap:10px}
+.check .ok{color:var(--green)}.check .no{color:var(--red)}.check .mid{color:var(--amber)}
+.pitch{display:grid;gap:8px}
+.pitch div{background:#fff;color:#1b1f23;border-radius:10px;padding:10px 12px;font-size:14px}
+.pitch b{display:block}
+/* result */
+.res{max-width:780px;margin:0 auto 40px}
+.res h2{font-size:26px}
+.deltas{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.dl{font-family:var(--mono);font-size:13px;padding:4px 12px;border-radius:99px;border:1px solid;animation:pop .35s ease both}
+.dl.up{color:var(--green);border-color:#39ff8866;background:#39ff880d}.dl.dn{color:var(--red);border-color:#ff5d6c66;background:#ff5d6c0d}
+.dl:nth-child(2){animation-delay:.1s}.dl:nth-child(3){animation-delay:.2s}.dl:nth-child(4){animation-delay:.3s}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+/* meters */
+.meters{display:grid;gap:10px}
+.meter{display:grid;grid-template-columns:8.5em minmax(0,1fr) 2.6em;gap:10px;align-items:center;font-size:14px}
+.meter .t{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+.meter .t i{display:block;height:100%;border-radius:5px;transition:width .5s}
+.meter output{text-align:right;font:13px var(--mono);color:var(--dim)}
+/* ending */
+.endgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.flow{display:grid;gap:8px}
+.flow .lvl{display:grid;grid-template-columns:4.5em minmax(0,1fr);gap:10px;align-items:start}
+.flow .lvl b{font:12px var(--mono);color:var(--dim);padding-top:8px}
+.flow .opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.node{border:1px dashed var(--line);border-radius:8px;padding:6px 8px;font-size:12.5px;color:#56657c;line-height:1.35}
+.node.on{border:1px solid var(--accent);color:var(--text);background:#ff5d6c14}
+.node.on::after{content:"your choice";display:block;font:11px var(--mono);color:var(--accent);margin-top:3px}
+.node.on.to::after{content:"time ran out"}
+.epi{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.epi li{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:10px;font-size:15px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.epi li b{font:12px var(--mono);color:var(--cyan);letter-spacing:1px;text-transform:uppercase;padding-top:3px}
+ol.deb{padding-left:1.3em;margin:0;color:var(--dim)}ol.deb li{margin-bottom:6px}ol.deb li span{color:var(--text)}
+/* briefing */
+table.sum{width:100%;border-collapse:collapse;font-size:14px}
+table.sum td,table.sum th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.sum th{color:var(--dim);font-family:var(--mono);font-size:12px;font-weight:400}
+.pace{display:grid;grid-template-columns:100px minmax(0,1fr);gap:6px 12px;font-size:14px}
+.pace b{font-family:var(--mono);color:var(--cyan)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;padding-bottom:40px}
+.copied{font:13px var(--mono);color:var(--green)}
+footer{color:var(--dim);font-size:12px;text-align:center;padding:10px 0 40px}
+@media(max-width:860px){.scene,.endgrid{grid-template-columns:minmax(0,1fr)}.scene{grid-template-areas:"story" "ev" "choose"}.ev{position:static}}
+@media(max-width:560px){.stat{font-size:12px;padding:4px 7px}h1{font-size:23px}.card{padding:16px}.flow .lvl{grid-template-columns:minmax(0,1fr)}.flow .opts{grid-template-columns:repeat(2,minmax(0,1fr))}.epi li{grid-template-columns:minmax(0,1fr);gap:2px}.meter{grid-template-columns:7.5em minmax(0,1fr) 2.4em}.logo small{display:none}}
+@media(prefers-reduced-motion:reduce){.dl{animation:none}.ch{transition:none}.stat.timer.crit b{animation:none}}
+</style>
+</head>
+<body>
+
+<section id="welcome"><div class="card welcome-card"><p class="lead">Loading the incident file…</p></div></section>
+
+<div id="app" class="hidden">
+<header class="top"><div class="wrap"><div class="topin">
+  <div class="logo">CYBER<span>QUEST</span><small>LOCKDOWN</small></div>
+  <a class="back" href="index.html">&larr; CyberQuest</a>
+  <div class="stat">Team <b id="hTeam">–</b></div>
+  <div class="stat">Act <b id="hAct">1/7</b></div>
+  <div class="stat">&#128339; <b id="hClock">Mon 08:40</b></div>
+  <div class="spacer"></div>
+  <div class="stat" id="hLevel">Secondary</div>
+  <div class="stat timer hidden" id="timerBox">&#9201; <b id="hTimer">0:60</b></div>
+</div></div><div class="bar"><i id="hBar"></i></div></header>
+<main class="wrap">
+  <nav class="tabs" id="tabs">
+    <button data-tab="story" class="on">&#127916; Story</button>
+    <button data-tab="meters" id="tabMeters">&#128202; Meters</button>
+    <button data-tab="brief">&#128203; Briefing</button>
+  </nav>
+  <section id="tab-story"></section>
+  <section id="tab-meters" class="hidden"></section>
+  <section id="tab-brief" class="hidden"></section>
+</main>
+<footer>CyberQuest: Lockdown &middot; Northfield College, its people and NIGHTJAR are fictional.</footer>
+</div>
+
+<script>
+{
+const KEY = "cyberquest-lockdown";
+const LV = ["Secondary","College","University"];
+const LVS = ["Ages 11–16","Ages 16–18","Technical detail"];
+const NAMES = {trust:"Trust",data:"Data safety",cost:"Cost",morale:"Staff morale"};
+const ACTN = 7;
+let S = null, tick = null, pick = {team:"", level:0, timer:0, show:false};
+const $ = id => document.getElementById(id);
+const clamp = v => Math.max(0, Math.min(100, v));
+const L = x => Array.isArray(x) ? x[S.level] : x;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const fresh = () => ({team:pick.team||"Response Team", level:pick.level, timer:pick.timer, show:false, m:{trust:50,data:50,cost:10,morale:60}, f:{}, path:[], hist:[], i:0, phase:"scene", entered:false, event:"", last:null});
+const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} };
+const load = () => { try{ const s = JSON.parse(localStorage.getItem(KEY)||"null"); return s && s.m && s.path ? s : null; }catch(e){ return null; } };
+const wipe = () => { try{ localStorage.removeItem(KEY); }catch(e){} };
+const supported = () => !!S.path[1] && (S.path[1].i === 0 || S.path[1].i === 3);
+const took = (act, i) => !!S.path[act-1] && S.path[act-1].i === i;
+const lockOf = c => c.lock ? c.lock() : null;
+
+/* ---------- evidence builders ---------- */
+const phishMail = () => `<div class="email"><dl>
+<dt>From</dt><dd>IT Services &lt;it-support@northfield-colege.co.uk&gt;</dd><dt>To</dt><dd>All staff</dd>
+<dt>Subject</dt><dd><b>URGENT: confirm your password before exam results upload</b></dd></dl>
+<div class="bd"><p>Dear colleague,</p><p>Because of the new exam results system, all staff must re-confirm their login <b>today</b> or their account will be locked.</p>
+<span class="fake">Confirm my account</span><p>Thanks,<br>IT Servcies</p></div>
+${S.level>=1?`<div class="hover">Hovering over the button shows <span class="mono">http://northfield-exams-portal.com/login.php</span></div>`:""}</div>
+${S.level>=2?`<pre class="code">Return-Path: &lt;bounce@mailer-77.example.net&gt;
+Reply-To: helpdesk.northfield@freemail.example
+Received: from mailer-77.example.net (203.0.113.45)
+Authentication-Results: <span class="r">spf=fail</span>; <span class="r">dkim=none</span>; <span class="r">dmarc=fail</span>
+WHOIS northfield-exams-portal.com: <span class="y">created 2 days ago</span></pre>`:""}`;
+
+const ACTS = [
+{ act:1, clock:"Mon 08:40", title:"The email", who:"Ms Patel + IT lead", tab:"Staff inbox",
+  text:()=>[
+   "It's exam season at Northfield College. Ms Patel, a science teacher, is rushing between lessons when this email lands. She clicks the button and types in her password. The page goes blank.",
+   "It's exam season at Northfield College. Between lessons, Ms Patel clicks the link in this email and enters her username and password. The page reloads to the normal college homepage, which feels odd.",
+   "Exam season at Northfield College. At 08:41 Ms Patel submits her credentials to the page linked below. Staff email has no multi-factor authentication. You have the message and its headers."],
+  ev:phishMail,
+  q:["What should Ms Patel do now?","Ms Patel has a nagging feeling. What does she do?","Ms Patel asks you, the IT lead, what to do. What do you tell her?"],
+  choices:[
+   {t:"Report it to IT straight away", d:["Tell someone, even if it's embarrassing","Phone the IT helpdesk and forward them the email","Report now so the account can be locked and the session revoked"], fx:{trust:10,data:20,morale:5},
+    out:"IT locks Ms Patel's account within 20 minutes and warns every member of staff. The attacker had her password for less than half an hour."},
+   {t:"Quietly change her password", d:["Fix it herself and tell nobody","Change the password and hope that's enough","Rotate the password but don't report it"], fx:{data:5,trust:-5}, flag:"quietReset",
+    out:"The new password stops the attacker logging in again, but nobody checks what they did in the half hour they had. Nobody else is warned either."},
+   {t:"Ignore it, she's busy", d:["It's probably nothing. Back to lessons","Assume the link was just broken","No report, no reset"], fx:{data:-20}, flag:"ignored",
+    out:"The attacker now has a working staff login, and nobody at Northfield knows."}],
+  dflt:2,
+  talk:["Why do scammers try to make you panic or rush?","Which clues in the email would you check before clicking?","What do SPF, DKIM and DMARC each prove, and why did all three fail here?"] },
+
+{ act:2, clock:"Tue 03:12", title:"Strange signs", who:"IT lead + Head of college", tab:["Staff messages","Sign-in log","Security alerts"],
+  text:()=>{
+   const pre = S.f.ignored ? "Nobody reported anything on Monday. " : S.f.quietReset ? "Ms Patel changed her password but told nobody. Before she did, the attacker had already set up a hidden rule copying her emails. " : "Ms Patel reported the email on Monday and her account was locked. IT is still checking what happened before that. ";
+   return [pre+"On Tuesday morning, odd things start happening around the college.", pre+"Overnight, the college's sign-in records show something unusual.", pre+"The overnight alert queue has a cluster of related detections."]; },
+  ev:()=>[
+   `<div class="chat"><p><b>Mr Okafor, maths</b>My computer is SO slow today and a black box keeps flashing up.</p><p><b>Jade, Year 10</b>I got an email from Ms Patel's account saying I need to log in to see my exam timetable?? She never emails us.</p><p><b>Reception</b>Has anyone else been locked out? I've had to reset my password twice.</p></div>`,
+   `<table class="pkt"><thead><tr><th>Time</th><th>User</th><th>From</th><th>Result</th></tr></thead><tbody>
+<tr><td>Mon 08:43</td><td>s.patel</td><td>College Wi-Fi</td><td>OK</td></tr>
+<tr class="hot"><td>Mon 08:47</td><td>s.patel</td><td>203.0.113.45 (VPN)</td><td>OK</td></tr>
+<tr class="hot"><td>Tue 02:58</td><td>s.patel</td><td>203.0.113.45 (VPN)</td><td>OK</td></tr>
+<tr class="hot"><td>Tue 03:12</td><td>admin.backup</td><td>STAFF-PC-114</td><td>OK</td></tr>
+<tr><td>Tue 07:55</td><td>reception</td><td>College Wi-Fi</td><td>Failed ×3</td></tr></tbody></table>
+<p class="lead" style="font-size:13px;margin:8px 0 0">admin.backup is a service account. It normally only signs in from the backup server.</p>`,
+   `<table class="pkt"><thead><tr><th>Time</th><th>Sev</th><th>Alert</th></tr></thead><tbody>
+<tr><td>Mon 08:47</td><td class="sev m">MED</td><td>Impossible travel: s.patel signed in from two countries 4 minutes apart</td></tr>
+<tr><td>Mon 08:52</td><td class="sev m">MED</td><td>New inbox rule on s.patel: forward mail containing "exam" or "password" to an external address</td></tr>
+<tr class="hot"><td>Tue 03:05</td><td class="sev h">HIGH</td><td>Office application started PowerShell on STAFF-PC-114</td></tr>
+<tr class="hot"><td>Tue 03:12</td><td class="sev h">HIGH</td><td>Service account admin.backup used interactively on STAFF-PC-114</td></tr>
+<tr class="hot"><td>Tue 03:40</td><td class="sev h">HIGH</td><td>STAFF-PC-114 opened file-share connections to 37 hosts in 6 minutes</td></tr></tbody></table>`],
+  q:["The trail leads back to Ms Patel's account. What should the college do?","You're the head of college. IT says Ms Patel's account was the way in. What now?","You have one call to make before containment: how do you handle the account owner and the attacker's access?"],
+  choices:[
+   {t:"Thank Ms Patel, reset every account, turn on 2-step login", d:["She was tricked. She isn't the bad guy","Support her, reset passwords, add 2-step verification","Support the user; rotate all credentials incl. service accounts; enforce MFA"], fx:{morale:20,data:15,trust:5},
+    out:"Ms Patel tells IT everything she saw, which saves hours. Two other staff admit they got the same email. Every password is reset, but the attacker already has a foothold on one PC."},
+   {t:"Name and shame her at the staff briefing", d:["Make an example so it doesn't happen again","Announce who caused it, as a warning","Publicly attribute the breach to the user"], fx:{morale:-25,trust:-5,data:5}, flag:"blamed",
+    out:"Ms Patel is humiliated and goes home. Staff get a message, but not the one you wanted: if you make a mistake, keep quiet."},
+   {t:"Keep watching to see what the attacker wants", d:["Spy on the hacker for a bit longer","Monitor quietly before acting","Observe the intruder to gather intelligence before evicting"], fx:{data:-20}, flag:"watched",
+    out:"You learn a lot about the attacker. They learn even more about your network."},
+   {t:"Trace exactly what the attacker did with her login", d:["Follow the hacker's footprints and close every door","Check her mailbox, sign-ins and anything the account touched","Full scoping from the early report: revoke sessions, kill the mail rule, rotate admin.backup"], fx:{data:25,trust:5,morale:10}, flag:"traced",
+    lock:()=> took(1,0) ? null : "Locked: nobody reported the email in Act 1, so IT doesn't know where to start", unlock:"Unlocked: Ms Patel reported it in Act 1",
+    out:"Because Ms Patel reported it so fast, IT can follow every step the attacker took: the mailbox rule, the 3am sign-in, the stolen service account. All of it is shut down, but ransomware had already been planted on one PC."}],
+  dflt:2,
+  talk:["Why might someone be scared to admit they clicked a link?","What does a normal sign-in look like, and what made these ones odd?","How would you tell lateral movement apart from normal admin activity?"] },
+
+{ act:3, clock:"Wed 07:50", title:"The lock", who:"IT lead", tab:"Every staff screen",
+  enter(){ if(S.f.watched) S.f.backupsHit = true; },
+  text:()=>{
+   const x = S.f.watched ? " While you were watching, the attacker reached the backup server too." : "";
+   return ["Staff arrive to find every computer showing the same message. Students can't open their coursework. Exams start on Monday."+x,
+           "Overnight, files on the main file server and the student records system were scrambled. A ransom note is on every screen. Exams start on Monday."+x,
+           "Ransomware detonated at 05:30 across the file server, the student information system and around 60 staff endpoints. The on-site backup server is still joined to the domain. Exams start Monday."+x]; },
+  ev:()=>{
+   const note = `<div class="ransom"><strong>NORTHFIELD COLLEGE: YOUR FILES ARE ENCRYPTED.</strong><br><br>We have also copied your student records. Visit our chat portal within 72 hours or everything is published.<br><br>Do not contact the police. Do not try to restore.<br>— NIGHTJAR</div>`;
+   const sys = `<table class="pkt"><thead><tr><th>System</th><th>Status</th></tr></thead><tbody>
+<tr class="hot"><td>File server (coursework)</td><td>Encrypted</td></tr><tr class="hot"><td>Student records</td><td>Encrypted</td></tr><tr><td>Email</td><td>Working</td></tr>
+<tr${S.f.backupsHit?' class="hot"':''}><td>On-site backup server</td><td>${S.f.backupsHit?"Encrypted":"Online, still on the network"}</td></tr>
+<tr><td>Cloud backup (Sunday copy)</td><td>Safe, offline</td></tr></tbody></table>`;
+   const tech = `<pre class="code">Extension: .njr    Note: READ_ME_NORTHFIELD.txt
+Patient zero: STAFF-PC-114 (s.patel session)
+Endpoints still encrypting: <span class="r">~14 and rising</span>
+Memory on infected hosts: <span class="y">not yet captured</span></pre>`;
+   return [note, note+sys, note+sys+tech][S.level]; },
+  q:["What's the first thing the college should do?","You can only do one thing first. What is it?","Choose your containment strategy."],
+  choices:[
+   {t:"Unplug infected computers from the network, but leave them on", d:["Keep it from spreading, like keeping a sick person away from others","Disconnect affected systems and cut off the backups","Isolate hosts at the network, keep them powered for memory forensics, sever the backup server"], fx:{data:20,cost:10},
+    out:"The spread stops within the hour. Lessons go back to pen and paper. Because the machines stayed on, investigators can later work out exactly what was taken."},
+   {t:"Switch everything off and start rebuilding now", d:["Turn it all off and on again","Power down everything and rebuild from scratch","Hard power-off everything and start reimaging"], fx:{data:5,cost:15}, flag:"noEvidence",
+    out:"The spread stops, but the evidence in the computers' memory is gone. Nobody will ever be able to say for certain what the attacker stole."},
+   {t:"Keep things running so exam prep isn't disrupted", d:["Exams matter most. Carry on","Keep core systems up while you investigate","Prioritise availability and contain selectively later"], fx:{data:-25}, flag:"backupsHit",
+    out:"By lunchtime the encryption reaches the on-site backup server. The only clean copy left is Sunday's cloud backup."},
+   {t:"Block the attacker's routes using what you learned", d:["You watched them, so you know where they go","Cut off the exact accounts and machines you saw them use","Targeted containment from observed TTPs: block C2, disable the account, isolate the 37 hosts"], fx:{data:20,cost:5},
+    lock:()=> S.f.watched ? null : "Locked: you'd only know their routes if you had watched the attacker in Act 2", unlock:"Unlocked: you watched the attacker in Act 2",
+    out:"Watching was risky, but it pays off here: every route the attacker used is cut off within minutes. The backup server was already lost, though."}],
+  dflt:2,
+  talk:["Why not just turn everything off?","Why would you keep infected computers switched on?","What evidence exists only in memory, and why does it matter when you're working out what was stolen?"] },
+
+{ act:4, clock:"Wed 13:00", title:"The ransom", who:"Head of college", tab:["NIGHTJAR chat portal","Chat portal + options","Chat portal + briefing"],
+  text:()=>["The head of college opens the attackers' chat portal. They want money, and they've sent \"proof\" that they have student data.",
+            "NIGHTJAR's chat portal sets out their demand and a sample of stolen records. The governors want a decision by this afternoon.",
+            "NIGHTJAR has opened negotiations through their portal and posted proof-of-life data. Your insurer, the governors and the police liaison all want a recommendation."],
+  ev:()=>{
+   const chat = `<div class="chat"><p class="them"><b>NIGHTJAR</b>We have 4 GB of your student records. Here is a sample.</p>
+<p class="them"><b>NIGHTJAR</b>Name: <span class="redact">Xxxxxx Xxxxx</span> · DOB: <span class="redact">00/00</span>/2009 · Medical notes: <span class="redact">xxxxxxxxxx</span></p>
+<p class="them"><b>NIGHTJAR</b>Price: £250,000 in cryptocurrency. After 48 hours the price doubles.</p></div>`;
+   const opts = `<table class="pkt"><thead><tr><th>Option</th><th>What you know</th></tr></thead><tbody>
+<tr><td>Refuse and restore</td><td>${S.f.backupsHit?"Only Sunday's cloud copy is clean: about 3 weeks to rebuild":"Clean backups: about 5 days to rebuild"}</td></tr>
+<tr><td>Stall them</td><td>Insurer's negotiator can buy time, but the criminals may leak a sample to add pressure</td></tr>
+<tr><td>Pay</td><td>£250,000. No guarantee the key works or the data is deleted</td></tr></tbody></table>`;
+   const legal = `<pre class="code">NCSC / NCA: paying does not guarantee decryption or deletion,
+  and payers are often targeted again
+Insurer: will not cover payments to sanctioned groups
+NIGHTJAR sanctions status: <span class="y">unconfirmed</span></pre>`;
+   return [chat, chat+opts, chat+opts+legal][S.level]; },
+  q:["Should the college pay?","Pay, stall or refuse?","Make the call on the ransom."],
+  choices:[
+   {t:"Refuse to pay and restore from backups", d:["Don't reward the criminals","Refuse, and rebuild from the clean backup","Refuse; restore from offline backup; keep the chat logs for police"], fx:{trust:5,cost:10}, slow:true,
+    out:"NIGHTJAR goes quiet. Rebuilding is slow and dull, but the college stays in control."},
+   {t:"Keep them talking to buy time", d:["Chat to them to slow things down","Let the insurer's negotiator stall","Engage a professional negotiator, no commitment to pay"], fx:{cost:5}, flag:"stalled",
+    out:"The negotiator buys three extra days. NIGHTJAR gets impatient and threatens to post a sample online."},
+   {t:"Pay the ransom", d:["Make the problem go away fast","Pay and hope they keep their word","Pay for the decryptor and a deletion promise"], fx:{cost:40,data:-10}, flag:"paid",
+    out:"The money goes. A decryption tool arrives. It is very slow, and there's no way to check whether the stolen data has really been deleted."},
+   {t:"Refuse, and hand full evidence to the police and NCSC", d:["Help catch them, not just escape them","Give investigators everything you saved in Act 3","Refuse; share memory captures, IOCs and chat logs with NCA/NCSC"], fx:{trust:10,cost:10}, slow:true, flag:"police",
+    lock:()=> (took(3,0)||took(3,3)) ? null : S.f.noEvidence ? "Locked: the evidence was wiped when everything was switched off in Act 3" : "Locked: the attack was never properly contained in Act 3, so there's no clean evidence",
+    unlock:"Unlocked: you kept the evidence safe in Act 3",
+    out:"Investigators use your evidence to link NIGHTJAR to attacks on other schools. The college is thanked publicly for helping."}],
+  dflt:1,
+  talk:["Is paying a ransom like paying a bully to leave you alone?","Who else is affected when organisations pay ransoms?","How do sanctions and cyber insurance change the ransom decision?"] },
+
+{ act:5, clock:"Thu 09:00", title:"Telling people", who:"Comms officer + Head", tab:["Messages","Messages + who to tell","Messages + legal duties"],
+  enter(){ if(S.f.blamed){ S.m.data = clamp(S.m.data-10); S.event = "A finance assistant finally admits she clicked a similar email last week. After what happened to Ms Patel, she was too scared to say. The attacker used her login too."; } },
+  text:()=>["Parents are asking questions online, and a local journalist has been in touch. The college has to decide what to say.",
+            "Families, staff and the local paper all want answers. Someone has to decide who is told what, and when.",
+            "The college became aware of a personal data breach on Wednesday at 07:50. Stakeholders are asking questions and the press has a deadline."],
+  ev:()=>{
+   const msgs = `<div class="chat"><p><b>Parent WhatsApp group</b>Does anyone know why Northfield's website is down? My son says nobody can open their coursework.</p><p><b>Posted on social media</b>heard northfield got hacked?? is our data out there</p></div>
+<div class="email" style="margin-top:10px"><dl><dt>From</dt><dd>news@northfield-gazette.example</dd><dt>Subject</dt><dd><b>Request for comment by 4pm</b></dd></dl><div class="bd"><p>We've been told student data was stolen from the college. Can you confirm?</p></div></div>`;
+   const who = `<table class="pkt"><thead><tr><th>Who</th><th>Why they need to know</th></tr></thead><tbody>
+<tr><td>Students and parents</td><td>Their data may be out there</td></tr><tr><td>Staff</td><td>Can't teach without knowing the plan</td></tr>
+<tr><td>Police (Action Fraud)</td><td>It's a crime</td></tr><tr><td>ICO</td><td>Data protection regulator</td></tr><tr><td>Exam boards</td><td>Exams may be affected</td></tr></tbody></table>`;
+   const law = `<pre class="code">UK GDPR Art. 33: notify the ICO within <span class="y">72 hours</span> of becoming aware
+  Aware: Wed 07:50  →  deadline: <span class="r">Sat 07:50</span>
+UK GDPR Art. 34: tell affected people without undue delay
+  if the breach is likely to result in a high risk to them
+${S.f.noEvidence?'Forensics: <span class="r">cannot confirm scope of theft</span>':'Forensics: <span class="g">~4 GB of student records exfiltrated</span>'}</pre>`;
+   return [msgs, msgs+who, msgs+who+law][S.level]; },
+  q:["What should the college tell people?","What do you say, and when?","Decide your disclosure strategy."],
+  choices:[
+   {t:"Tell everyone the truth now, and report it", d:["Be honest, even when it's scary","Write to every family, brief staff, report to police and the ICO","Proactive disclosure: ICO notification, Art. 34 letters, police, press statement"], fx:{trust:20,morale:5},
+    out:"Parents are worried but grateful to hear it from the college first. The Gazette runs the college's statement alongside the story."},
+   {t:"Wait until you know exactly what was taken", d:["Don't worry people until you're sure","Hold off until the investigation is finished","Delay notification until scope is confirmed"], fx:{trust:-10}, flag:"waited",
+    out:"While you wait, the 72-hour reporting deadline passes. The Gazette runs the story without the college's side of it."},
+   {t:"Call it a \"technical issue\"", d:["Keep it vague so nobody panics","Say it's a system fault and nothing more","Issue a holding statement that avoids the word breach"], fx:{trust:-25}, flag:"coverup",
+    out:"Students know it isn't a technical issue: they've seen the ransom note. Screenshots spread, and the Gazette's headline is \"College hid hack\"."},
+   {t:"Tell families exactly what was taken, and how to stay safe", d:["Tell people the facts, plus what to watch out for","Name the exact data stolen and the scams to expect","Specific Art. 34 notice with the confirmed data categories and protective advice"], fx:{trust:25,morale:5}, flag:"precise",
+    lock:()=> S.f.noEvidence ? "Locked: without the evidence from Act 3, nobody knows what was taken" : took(3,2) ? "Locked: the attack was never properly investigated in Act 3" : null,
+    unlock:"Unlocked: the Act 3 evidence shows exactly what was taken",
+    out:"Families get a clear letter: what was taken, and the scams to look out for. When the scam calls start, parents already know the trick."}],
+  dflt:1,
+  talk:["Would you rather hear bad news early or late? Why?","Who needs to be told, and in what order?","Where is the line between confirmed facts and speculation in a breach notice?"] },
+
+{ act:6, clock:"Next Mon 08:30", title:"Exam day", who:"Head + IT lead", tab:["IT status board","Restore status","Restore and persistence check"],
+  enter(){
+   const ev = [];
+   if(S.f.paid){ S.m.morale = clamp(S.m.morale-5); ev.push("The decryption tool corrupted about one in five files. Some coursework is gone for good."); }
+   if(S.f.stalled){ S.m.data = clamp(S.m.data-10); S.m.trust = clamp(S.m.trust-5); ev.push("NIGHTJAR got bored of waiting and posted 50 student records on their leak site over the weekend."); }
+   if(ev.length) S.event = ev.join(" "); },
+  text:()=>["The first exam starts at 9:00. IT has brought most systems back, but hasn't finished checking that the attacker is really gone.",
+            "First exam at 9:00. Most systems are restored from backup, but nobody has confirmed they're clean.",
+            "First paper at 09:00. Systems are restored from the Sunday snapshot. Persistence checks are incomplete."],
+  ev:()=>{
+   const reset = supported();
+   const board = `<ul class="check"><li>Exam registers <span class="ok">on paper ✔</span></li><li>Wi-Fi and printers <span class="ok">working ✔</span></li>
+<li>Staff PCs rebuilt <span class="mid">40 of 120</span></li><li>Checked for the attacker's way back in <span class="no">not yet ✘</span></li></ul>`;
+   const tech = `<pre class="code">Restore point: Sun snapshot (before initial access Mon 08:41)
+admin.backup credential rotated: ${reset?'<span class="g">YES</span>':'<span class="r">NO</span>'}
+s.patel mailbox rules removed:   ${S.f.ignored||S.f.quietReset?'<span class="r">NO</span>':'<span class="g">YES</span>'}
+EDR coverage on rebuilt hosts:   <span class="y">33%</span></pre>`;
+   return [board, board, board+tech][S.level]; },
+  q:["How should the college run exams today?","What's the plan for exam day?","Decide how to bring the network back."],
+  choices:[
+   {t:"Run exams on paper and keep the network offline until it's checked", d:["Slow and old-fashioned, but safe","Paper today, reconnect after checks","Keep the network segmented until persistence is cleared"], fx:{trust:5,morale:5,cost:5},
+    out:"Exams run on paper. It's a bit chaotic, but every student sits their paper on time."},
+   {t:"Switch the restored network back on now", d:["Everything's back, so let's use it","Reconnect so exams run as normal","Reconnect now and finish verification in parallel"], dyn:true,
+    out:""},
+   {t:"Postpone exams for a week", d:["Wait until everything is definitely fixed","Delay a week and apply to the exam boards","Postpone and request special consideration"], fx:{trust:-10,morale:-5,cost:5}, flag:"postponed",
+    out:"Exam boards agree to special arrangements, but students who were ready are now stressed and annoyed."},
+   {t:"Reconnect only the checked machines; paper for the rest", d:["Use the safe computers, keep the rest switched off","Bring back what's verified, keep the rest offline","Phased reconnection of verified hosts only"], fx:{trust:5,morale:10},
+    lock:()=> supported() ? null : "Locked: the attacker's accounts were never reset in Act 2, so no machine counts as checked", unlock:"Unlocked: you reset every account in Act 2",
+    out:"The exam hall runs on clean machines and the rest stays dark. It's the smoothest exam day anyone could have hoped for."}],
+  dflt:2,
+  talk:["Is it ever right to delay something important to stay safe?","What's the difference between \"restored\" and \"checked\"?","How would you verify persistence is gone before reconnecting?"] },
+
+{ act:7, clock:"One month later", title:"Lessons learned", who:"Everyone (governors' meeting)", tab:["Proposals","Review findings","Incident timeline"],
+  text:()=>["The governors have found £40,000 to stop this happening again. You can only afford one of these plans.",
+            "The incident review is finished. The governors have £40,000 and three proposals on the table.",
+            "Post-incident review complete. £40,000 budget, three proposals. Choose the one that addresses root cause."],
+  ev:()=>{
+   const pitch = `<div class="pitch"><div><b>Plan A: People and basics</b>2-step login for everyone, phishing training each term, and a no-blame rule for reporting mistakes.</div>
+<div><b>Plan B: Shiny tool</b>An AI-powered security product that promises to stop all attacks.</div>
+<div><b>Plan C: Zero tolerance</b>Staff who click a phishing email get a formal warning.</div></div>`;
+   const causes = [["No 2-step login on staff email", true],["Report delayed or never made", S.f.ignored||S.f.quietReset],["Staff afraid to admit mistakes", S.f.blamed],["Backups reachable from the network", S.f.backupsHit||true],["Evidence lost during response", S.f.noEvidence]].filter(x=>x[1]);
+   const find = `<table class="pkt" style="margin-top:10px"><thead><tr><th>Root cause found</th></tr></thead><tbody>${causes.map(c=>`<tr><td>${c[0]}</td></tr>`).join("")}</tbody></table>`;
+   const tl = S.path.map((p,k)=>`${ACTS[k].clock.padEnd(16)}${ACTS[k].choices[p.i].t}${p.to?" (timed out)":""}`).join("\n");
+   const line = `<pre class="code">${esc(tl)}</pre>`;
+   return [pitch, pitch+find, pitch+find+line][S.level]; },
+  q:["Which plan should the college pay for?","Which proposal gets the money?","Which proposal addresses the root cause?"],
+  choices:[
+   {t:"People and basics: 2-step login, training, no-blame reporting", d:["Fix the habits, not just the computers","Cheap controls that tackle the actual causes","MFA, awareness and a just culture: controls mapped to root cause"], fx:{morale:10,data:10}, flag:"fixedRight",
+    out:"It's not exciting, but every finding in the review now has an owner and a fix."},
+   {t:"Buy the shiny AI security tool", d:["Let the computer protect the computers","One product to solve everything","Tool-led fix without process change"], fx:{cost:15,data:5}, flag:"boughtTool",
+    out:"The product is installed. Within a week it has raised 3,000 alerts, and nobody has time to read them."},
+   {t:"Zero tolerance: formal warnings for anyone who clicks", d:["Scare people into being careful","Discipline staff who fall for phishing","Punitive policy for user error"], fx:{morale:-20}, flag:"punish",
+    out:"Clicks don't go down. Reports do."},
+   {t:"Ms Patel leads the new training, plus 2-step login", d:["Learn from someone who's been there","A colleague who was tricked teaches everyone else","Peer-led awareness plus MFA and no-blame reporting"], fx:{morale:15,data:10}, flag:"fixedRight", flag2:"patelLeads",
+    lock:()=> S.f.blamed ? "Locked: Ms Patel left after being blamed in Act 2" : supported() ? null : "Locked: Ms Patel was never brought into the response in Act 2",
+    unlock:"Unlocked: you supported Ms Patel in Act 2",
+    out:"Staff listen to a colleague who's been through it. Reports of suspicious emails go up four times in a term."}],
+  dflt:1,
+  talk:["What's the one habit that would have stopped all of this?","Which plan fixes the cause and which only fixes the symptoms?","How would you measure whether the college's security culture actually improved?"] }
+];
+
+const ENDS = {
+ contained:{t:"Contained", k:"Ending 1 of 3", d:"Northfield got through it. Systems came back, exams went ahead and families trusted the college more than before, because it was honest with them."},
+ bruised:{t:"Recovered but bruised", k:"Ending 2 of 3", d:"Northfield recovered, but it took weeks and cost a lot of goodwill. Some things the team did worked; others made the crisis longer than it needed to be."},
+ leaked:{t:"Data leaked", k:"Ending 3 of 3", d:"Student records ended up online. The college spent the rest of the year dealing with the regulator, the press and worried families."}
+};
+const DEB = ["Which choice felt hardest, and why?","Was there a moment you'd go back and change?","Who was the most important person in this story, and why?","Should anyone ever pay a ransom?",
+ ["What one online habit will you change after today?","What one rule would you add to your school or college's IT policy?","Which single control would have changed the outcome most, and at which act?"]];
+
+/* ---------- welcome ---------- */
+function welcome(){
+ stopT();
+ $("app").classList.add("hidden"); $("welcome").classList.remove("hidden");
+ const saved = load();
+ const seg = (k, opts) => `<div class="seg" role="group">${opts.map(o=>`<button data-k="${k}" data-v="${o.v}" aria-pressed="${pick[k]===o.v}">${o.t}${o.s?`<small>${o.s}</small>`:""}</button>`).join("")}</div>`;
+ $("welcome").innerHTML = `<div class="card welcome-card">
+<nav class="welcome-nav"><a class="back" href="index.html">&larr; All CyberQuest quests</a><a class="back" href="../CyberLearn/blueteam.html#incident-response" target="_blank" rel="noopener">Read: Incident response on CyberLearn &#8599;</a></nav>
+<pre class="ascii mono">  ____      _               ___                   _
+ / ___|   _| |__   ___ _ __ / _ \\ _   _  ___  ___| |_
+| |  | | | | '_ \\ / _ \\ '__| | | | | | |/ _ \\/ __| __|
+| |__| |_| | |_) |  __/ |  | |_| | |_| |  __/\\__ \\ |_
+ \\____\\__, |_.__/ \\___|_|   \\__\\_\\\\__,_|\\___||___/\\__|
+      |___/                                            </pre>
+<div class="subtitle">Lockdown · incident response story edition</div>
+<h1>Welcome, responder.</h1>
+<p class="lead">Northfield College is hit by ransomware the week before exams. Your team makes the calls across seven acts. Every choice changes what happens next, and some come back to bite you much later.</p>
+<ul class="rules"><li>Each act gives you <b>evidence</b> and a set of <b>choices</b>. Earlier decisions <b>unlock</b> or <b>lock</b> some of them. Talk it through as a team, then decide.</li>
+<li>Four <b>hidden meters</b> track trust, data safety, cost and staff morale. They decide your ending.</li>
+<li>There's no perfect score and no single right answer, just <b>consequences</b>.</li>
+<li>After each choice, use the <b>Talk about it</b> question before moving on.</li>
+<li>Work in teams of 2–4, or play as a whole room and vote.</li></ul>
+<div class="ethics"><b>&#9878;&#65039; Rules of engagement:</b> Everything here is fictional or simulated. The attack techniques are described at a high level so you can <b>recognise and respond</b> to them. Skills for defence, not harm.</div>
+<label class="optlbl" for="teamname">Team name</label>
+<input id="teamname" type="text" maxlength="30" placeholder="e.g. Null Pointers" autocomplete="off" value="${esc(pick.team)}">
+<span class="optlbl">Who's playing?</span>${seg("level",[0,1,2].map(v=>({v,t:LV[v],s:LVS[v]})))}
+<span class="optlbl">Decision timer</span>${seg("timer",[{v:0,t:"Off"},{v:90,t:"90 seconds"},{v:45,t:"45 seconds"}])}
+<p class="row" style="margin:20px 0 0"><button class="btn" id="startbtn">&#9654; Start the incident</button>${saved?`<button class="btn sec" id="resume">Resume ${esc(saved.team)}: Act ${Math.min(saved.i+1,ACTN)}</button>`:""}</p>
+<p class="lead" style="margin:12px 0 0;font-size:13px">Progress saves in this browser. Keys 1–4 pick a choice, Enter continues.</p></div>`;
+ $("teamname").oninput = e => { pick.team = e.target.value.trim(); };
+ $("welcome").querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{ const k=b.dataset.k, v=b.dataset.v; pick[k] = k==="show" ? v==="true" : Number(v); welcome(); });
+ $("startbtn").onclick = () => { S = fresh(); openApp(); };
+ if(saved) $("resume").onclick = () => { S = saved; openApp(); };
+}
+
+/* ---------- app shell ---------- */
+function openApp(){
+ S.show = false;
+ $("welcome").classList.add("hidden"); $("app").classList.remove("hidden");
+ $("hTeam").textContent = S.team; $("hLevel").textContent = LV[S.level];
+ renderBrief(); tab("story"); route();
+}
+function tab(name){
+ document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.tab===name));
+ ["story","meters","brief"].forEach(t=>$("tab-"+t).classList.toggle("hidden", t!==name));
+ if(name==="meters") renderMeters();
+}
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+function hud(){
+ const a = ACTS[Math.min(S.i, ACTN-1)];
+ $("hAct").textContent = S.phase==="end" ? "done" : `${a.act}/${ACTN}`;
+ $("hClock").textContent = S.phase==="end" ? "Debrief" : a.clock;
+ $("hBar").style.width = ((S.path.length)/ACTN*100)+"%";
+}
+function route(){ hud(); save(); if(S.phase==="end") end(); else if(S.phase==="result") result(); else scene(); }
+const stopT = () => { if(tick){ clearInterval(tick); tick=null; } $("timerBox").classList.add("hidden"); };
+
+const meterHTML = () => `<div class="meters">${Object.keys(NAMES).map(k=>{const v=S.m[k], good=k==="cost"?100-v:v, c=good>=60?"var(--green)":good>=35?"var(--amber)":"var(--red)";return `<div class="meter"><span>${NAMES[k]}</span><div class="t"><i style="width:${v}%;background:${c}"></i></div><output>${v}</output></div>`}).join("")}</div>`;
+function renderMeters(){
+ $("tab-meters").innerHTML = (S.show || S.phase==="end") ? `<div class="card" style="max-width:640px"><h2>&#128202; Meters</h2><p class="lead">Higher is better, except cost.</p>${meterHTML()}</div>`
+  : `<div class="card" style="max-width:640px"><h2>&#128202; Meters</h2><p class="lead">The meters are hidden until the end, like real life: you rarely know how well you're doing during an incident.</p></div>`;
+}
+
+/* ---------- scene ---------- */
+function scene(){
+ stopT(); window.scrollTo(0,0);
+ const a = ACTS[S.i];
+ if(!S.entered){ S.entered = true; S.event = ""; a.enter && a.enter(); save(); }
+ $("tab-story").innerHTML = `<div class="scene">
+ <div class="story card"><div><span class="tag acc">Act ${a.act} of ${ACTN}</span><span class="tag">${a.clock}</span><span class="tag cy">Decides: ${a.who}</span></div>
+  <h2>${a.title}</h2>${S.event?`<p class="event"><b>Meanwhile…</b> ${S.event}</p>`:""}<p>${L(a.text())}</p></div>
+ <div class="ev card"><div class="evh"><span>Evidence ${a.act}A · ${L(a.tab)}</span><span>Case NFC-0412</span></div>${L(a.ev())}</div>
+ <div class="choose"><p class="q">${L(a.q)}</p><div class="choices">${a.choices.map((c,i)=>{const lk=lockOf(c);return lk?`<button class="ch locked" data-i="${i}" disabled aria-disabled="true"><span class="k">&#128274;</span><span><span class="t">${c.t}</span><span class="why">${lk}</span></span></button>`:`<button class="ch" data-i="${i}"><span class="k">${i+1}</span><span>${c.unlock?`<span class="unl">&#128275; ${c.unlock}</span>`:""}<span class="t">${c.t}</span><span class="d">${L(c.d)}</span></span></button>`}).join("")}</div></div>
+ </div>`;
+ $("tab-story").querySelectorAll(".ch").forEach(b=>b.onclick=()=>choose(Number(b.dataset.i), false));
+ if(S.timer){
+  let left = S.timer; const box = $("timerBox"), out = $("hTimer"); box.classList.remove("hidden","warn","crit");
+  const show = () => { out.textContent = Math.floor(left/60)+":"+String(left%60).padStart(2,"0"); box.classList.toggle("warn", left<=S.timer/3 && left>10); box.classList.toggle("crit", left<=10); };
+  show();
+  tick = setInterval(()=>{ left--; show(); if(left<=0){ stopT(); choose(a.dflt, true); } }, 1000);
+ }
+}
+
+function choose(i, to){
+ stopT();
+ const a = ACTS[S.i], c = a.choices[i];
+ if(!c || lockOf(c)) return;
+ S.hist.push(JSON.stringify({m:S.m,f:S.f,path:S.path,i:S.i,event:S.event}));
+ const before = {...S.m};
+ let fx = {...(c.fx||{})}, extra = "";
+ if(c.slow && S.f.backupsHit){ fx.cost = (fx.cost||0)+20; extra = " Because the on-site backups were lost, rebuilding takes three weeks instead of five days."; }
+ if(c.dyn){
+  if(!supported()){ fx = {data:-20,cost:15,trust:-5}; S.f.reinfected = true; extra = "At 10:15, screens start locking again. The attacker's hidden account was never removed, and they walk straight back in. Exams are abandoned halfway through."; }
+  else { fx = {morale:5}; extra = "It works this time. All the accounts were reset back in Act 2, so the attacker's way back in was already closed. You got lucky that earlier choices covered you."; }
+ }
+ for(const k in fx) S.m[k] = clamp(S.m[k]+fx[k]);
+ if(c.flag) S.f[c.flag] = true;
+ if(c.flag2) S.f[c.flag2] = true;
+ S.path.push({i, to});
+ S.last = {before, extra};
+ S.phase = "result"; route();
+}
+
+function result(){
+ window.scrollTo(0,0);
+ const a = ACTS[S.i], p = S.path[S.i], c = a.choices[p.i], {before, extra} = S.last;
+ const d = Object.keys(NAMES).filter(k=>S.m[k]!==before[k]).map(k=>{const up=S.m[k]>before[k], good=k==="cost"?!up:up;return `<span class="dl ${good?"up":"dn"}">${NAMES[k]} ${up?"▲":"▼"}</span>`}).join("");
+ const last = S.i===ACTN-1;
+ $("tab-story").innerHTML = `<div class="res card">
+ <div><span class="tag acc">Act ${a.act} of ${ACTN}</span><span class="tag">${a.clock}</span></div>
+ ${p.to?`<p class="event"><b>Time ran out.</b> The team froze, and doing nothing was a decision too.</p>`:""}
+ <h2>${c.t}</h2><p>${c.out}${c.out&&extra?" ":""}${extra}</p>
+ <div class="deltas">${d||'<span class="dl up">No visible change</span>'}</div>
+ ${S.show?`<div style="margin-top:14px">${meterHTML()}</div>`:""}
+ <div class="talk"><b>Talk about it</b>${L(a.talk)}</div>
+ <div class="row"><button class="btn" id="next">${last?"&#127937; See how it ended":"Next: Act "+(a.act+1)+" &rarr;"}</button><button class="btn sec" id="undo">&#8630; Undo this choice</button></div></div>`;
+ $("next").onclick = () => { if(last){ S.phase="end"; } else { S.i++; S.entered=false; S.phase="scene"; } route(); };
+ $("undo").onclick = () => { const h = JSON.parse(S.hist.pop()); Object.assign(S, {m:h.m, f:h.f, path:h.path, i:h.i, event:h.event, phase:"scene", entered:true}); route(); };
+}
+
+/* ---------- ending ---------- */
+function epilogue(){
+ const f = S.f, leaked = f.paid || f.stalled || S.m.data<35;
+ return [
+  ["Ms Patel", f.patelLeads ? "Leads Northfield's phishing training. Staff say it's the only training they actually remember." : f.blamed ? "Left Northfield at the end of the year. She never told anyone at her new school what happened." : supported() ? "Now runs the staff phishing training. Her talk opens with \"I clicked it.\"" : "Still teaches at Northfield. She was never told how much her one click cost."],
+  ["Students", leaked && f.precise ? "Some had their records published, but scam calls mostly failed: families had been told exactly what to look out for." : leaked ? "Some had their records published online. A few started getting scam calls that used their real details." : f.reinfected ? "Lost a morning of exams when the network locked up again, and resat the papers a fortnight later." : f.postponed ? "Sat their exams a week late. Their coursework was restored." : "Sat their exams on time. Their coursework was restored."],
+  ["The college", f.police ? "Thanked by the NCSC: its evidence helped link NIGHTJAR to attacks on other schools." : f.coverup ? "Investigated by the ICO for misleading families about the breach." : f.waited ? "Criticised by the ICO for reporting late." : "The ICO closed the case, noting the quick and honest reporting."],
+  ["Next spring", f.fixedRight ? "A near-identical email arrived. Fourteen staff reported it within ten minutes, and nobody clicked." : f.punish ? "A member of staff clicked a similar email and told nobody, for fear of a warning." : "The new tool flagged the next phishing email, buried among 3,000 other alerts nobody had time to read."],
+  ["NIGHTJAR", f.paid ? "Used the payment to fund attacks on three more schools." : "Moved on to an easier target."]
+ ];
+}
+function end(){
+ stopT(); window.scrollTo(0,0);
+ const m = S.m;
+ const key = (m.data<35 || S.f.paid) ? "leaked" : (m.data>=65 && m.trust>=60 && m.cost<=60) ? "contained" : "bruised";
+ const e = ENDS[key];
+ const flow = ACTS.map((a,r)=>`<div class="lvl"><b>Act ${a.act}</b><div class="opts">${a.choices.map((c,i)=>{const p=S.path[r], on=p&&p.i===i, lk=!on&&lockOf(c);return `<div class="node${on?" on":""}${on&&p.to?" to":""}${lk?" lk":""}">${lk?"&#128274; ":""}${c.t}</div>`}).join("")}</div></div>`).join("");
+ $("tab-story").innerHTML = `<div class="card"><div class="subtitle" style="margin:0 0 6px">${e.k} · ${esc(S.team)}</div><h1 style="font-size:clamp(32px,5vw,48px)">${e.t}</h1><p class="lead" style="font-size:17px;max-width:62ch">${e.d}</p>
+ <h3 style="margin-top:18px">What happened next</h3><ul class="epi">${epilogue().map(x=>`<li><b>${x[0]}</b><span>${x[1]}</span></li>`).join("")}</ul></div>
+ <div class="endgrid"><div class="card"><h3>Your path</h3><div class="flow">${flow}</div></div>
+ <div style="display:grid;gap:16px;align-content:start"><div class="card"><h3>Final meters</h3>${meterHTML()}</div>
+ <div class="card"><h3>Debrief</h3><ol class="deb">${DEB.map(q=>`<li><span>${L(q)}</span></li>`).join("")}</ol></div></div></div>
+ <div class="row" style="margin:16px 0 40px"><button class="btn" id="again">&#8635; Play again</button><button class="btn sec" id="copy">Copy results for the host</button><button class="btn sec" id="menu">New team or level</button><span class="copied" id="copied"></span></div>`;
+ $("again").onclick = () => { const t=S.team; pick = {team:t, level:S.level, timer:S.timer, show:S.show}; S = fresh(); route(); };
+ $("menu").onclick = () => { wipe(); pick.team = S.team; S = null; welcome(); };
+ $("copy").onclick = async () => {
+  const txt = `CyberQuest: Lockdown · ${S.team} · ${LV[S.level]}\nEnding: ${e.t}\n` + Object.keys(NAMES).map(k=>`${NAMES[k]}: ${S.m[k]}`).join(" · ") + "\n" + S.path.map((p,k)=>`Act ${k+1}: ${ACTS[k].choices[p.i].t}${p.to?" (timed out)":""}`).join("\n");
+  try{ await navigator.clipboard.writeText(txt); $("copied").textContent = "Copied ✔"; }catch(err){ $("copied").textContent = "Couldn't copy here: select the path above instead."; }
+ };
+}
+
+/* ---------- briefing ---------- */
+function renderBrief(){
+ $("tab-brief").innerHTML = `<div class="grid2">
+ <div class="card"><h2>&#127919; How to play</h2><ul class="rules"><li>Read the story and the evidence out loud.</li><li>Discuss for a minute or two. The person whose role <b>decides</b> has the final say, or the room votes.</li><li>Pick a choice (or press 1, 2 or 3).</li><li>Use the <b>Talk about it</b> question, then move on.</li><li>Some choices are <b>&#128274; locked</b> or <b>&#128275; unlocked</b> by what you did earlier. Locked ones stay on screen so you can see what you missed.</li><li>At the end, compare your path with the ones you didn't take.</li></ul></div>
+ <div class="card"><h2>&#129489;&#8205;&#128188; Roles</h2><table class="sum"><thead><tr><th>Role</th><th>Cares about</th></tr></thead><tbody>
+ <tr><td>IT / security lead</td><td>Stopping the spread, evidence</td></tr><tr><td>Head of college</td><td>Reputation, the law, the ransom</td></tr>
+ <tr><td>Comms officer</td><td>Parents, students, the press</td></tr><tr><td>Ms Patel</td><td>Being honest under pressure</td></tr></tbody></table></div>
+ <div class="card"><h2>&#9201; Session timing</h2><div class="pace"><b>0–5 min</b><span>Intro, teams and roles</span><b>5–50 min</b><span>Seven acts, about 6 minutes each with discussion</span><b>50–60 min</b><span>Ending, path reveal and debrief</span><b>Optional</b><span>Second playthrough chasing a better ending (+25 min)</span></div>
+ <p class="row" style="margin-top:16px"><button class="btn sec sm" id="restart">Restart this team</button><button class="btn sec sm" id="toWelcome">Back to start screen</button></p></div></div>`;
+ $("restart").onclick = () => { pick = {team:S.team, level:S.level, timer:S.timer, show:S.show}; S = fresh(); tab("story"); route(); };
+ $("toWelcome").onclick = () => { stopT(); save(); welcome(); };
+}
+
+document.addEventListener("keydown", e => {
+ if(!S || $("app").classList.contains("hidden") || (e.target.closest && e.target.closest("input,textarea"))) return;
+ const n = Number(e.key);
+ if(n>=1 && n<=4){ const b = document.querySelector(`#tab-story .ch[data-i="${n-1}"]`); if(b && !$("tab-story").classList.contains("hidden")){ e.preventDefault(); b.click(); } }
+ if(e.key==="Enter" && document.activeElement===document.body){ const nx = $("next"); if(nx){ e.preventDefault(); nx.click(); } }
+});
+
+welcome();
+}
+</script>
+</body>
+</html>
