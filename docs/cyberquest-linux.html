@@ -31,6 +31,8 @@ header.top{position:sticky;top:0;z-index:20;background:#0a0e14ee;backdrop-filter
 .logo{font-family:var(--mono);font-weight:700;color:var(--green);letter-spacing:.5px}
 .logo span{color:var(--dim);font-weight:400}
 .stat{font-family:var(--mono);font-size:14px;background:var(--panel);border:1px solid var(--line);padding:5px 10px;border-radius:8px}
+.back{font-family:var(--mono);font-size:13px;color:var(--dim);text-decoration:none;padding:5px 10px;border:1px solid var(--line);border-radius:8px;white-space:nowrap}
+.back:hover{color:var(--bg);background:var(--cyan);border-color:var(--cyan)}
 .stat b{color:var(--cyan)}
 .stat.timer b{color:var(--green);font-size:17px}
 .stat.timer.warn b{color:var(--amber)}
@@ -227,6 +229,8 @@ table.sum td.l,table.sum th.l{text-align:left}
   <div class="wrap">
     <div class="topin">
       <div class="logo">CYBER<span>QUEST</span><small>Terminal Trainer</small></div>
+      <a class="back" href="index.html">&larr; CyberQuest</a>
+      <a class="back" href="../CyberLearn/linux.html" target="_blank" rel="noopener">&#128218; CyberLearn &#8599;</a>
       <div class="stat">Team <b id="hTeam">&ndash;</b></div>
       <div class="spacer"></div>
       <div class="stat">Score <b id="hScore">0</b></div>

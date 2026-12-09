@@ -17,6 +17,11 @@ const only=process.argv.slice(2);
     await page.goto('file://'+path.resolve(__dirname,'../docs/cyberquest-'+q.id+'.html'));
     await page.fill('#teamname','TestTeam');await page.click('#startbtn');
     const total=q.challenges.reduce((a,c)=>a+c.pts,0);let bad=0;
+    if(!(await page.$('a.back[href="index.html"]'))){console.log('  ✗ no link back to the CyberQuest landing page');bad++}
+    const learn='../CyberLearn/'+(q.learn||q.id+'.html');
+    if(!(await page.$(`a.back[href="${learn}"]`))){console.log('  ✗ no link to the CyberLearn lesson',learn);bad++}
+    const learnDocs=path.resolve(__dirname,'../../CyberLearn/docs');   // checked when CyberLearn is cloned next to this repo
+    if(fs.existsSync(learnDocs)&&!fs.existsSync(path.join(learnDocs,learn.slice('../CyberLearn/'.length)))){console.log('  ✗ CyberLearn has no page',learn);bad++}
     for(const c of q.challenges){
       await page.evaluate(id=>openChallenge(id),c.id);
       await page.fill('#flagIn','CTF{definitely_wrong}');await page.click('#flagGo');
