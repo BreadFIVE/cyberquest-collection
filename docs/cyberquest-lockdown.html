@@ -6,16 +6,17 @@
 <title>CyberQuest: Lockdown</title>
 <meta name="description" content="A choose-your-response incident story played as a team tabletop exercise: a fictional college is hit by phishing-led ransomware across seven acts.">
 <style>
-/* VOICE: CyberQuest house style, the incident-response story edition
+/* Shared engine for CyberQuest team adventures (built from adventures/engine.html + adventures/<id>.js).
+   VOICE: CyberQuest house style, the incident-response story edition
    IDEA: a SOC incident console: sticky status bar, case file panels, white mock-ups of real artefacts
    PICTURE: the live scene: story panel, evidence mock-up, choice cards, decision timer in the top bar
-   COLOUR and TYPE: CyberQuest dark #0a0e14 with its two radial glows, alarm-red edition accent, system sans + mono labels
+   COLOUR and TYPE: CyberQuest dark #0a0e14 with its two radial glows, one accent per adventure, system sans + mono labels
    LAYOUT: CyberQuest welcome card, then header + tabs; story left, evidence right on wide screens, stacked on narrow */
-:root{--accent:#ff5d6c;--bg:#0a0e14;--panel:#111823;--panel2:#161f2e;--line:#243044;--text:#d6e2f0;--dim:#7e8ea6;--green:#39ff88;--cyan:#38d6ff;--amber:#ffc247;--red:#ff5d6c;
+:root{--accent:#ff5d6c;--ink:#2b0006;--accent-line:#ff5d6c66;--accent-bg:#ff5d6c14;--glow:#4a162a44;--bg:#0a0e14;--panel:#111823;--panel2:#161f2e;--line:#243044;--text:#d6e2f0;--dim:#7e8ea6;--green:#39ff88;--cyan:#38d6ff;--amber:#ffc247;--red:#ff5d6c;
 --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;--sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.5}
-body{min-height:100vh;font-size:16px;overflow-x:clip;background-image:radial-gradient(circle at 15% -10%,#12304a55,transparent 45%),radial-gradient(circle at 100% 0,#4a162a44,transparent 40%);background-attachment:fixed}
+body{min-height:100vh;font-size:16px;overflow-x:clip;background-image:radial-gradient(circle at 15% -10%,#12304a55,transparent 45%),radial-gradient(circle at 100% 0,var(--glow),transparent 40%);background-attachment:fixed}
 code,pre,.mono{font-family:var(--mono)}
 a{color:var(--cyan)}
 button{font:inherit;cursor:pointer;color:inherit}
@@ -26,12 +27,12 @@ h1,h2,h3{line-height:1.2;margin:0 0 10px;text-wrap:balance}
 h1{font-size:28px}h2{font-size:22px}h3{font-size:18px}
 .lead{color:var(--dim);margin:0 0 16px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}
-.btn{background:var(--accent);color:#2b0006;border:0;padding:11px 18px;border-radius:8px;font-weight:700;min-height:44px}
+.btn{background:var(--accent);color:var(--ink);border:0;padding:11px 18px;border-radius:8px;font-weight:700;min-height:44px}
 .btn:hover{filter:brightness(1.1)}
 .btn.sec{background:var(--panel2);color:var(--text);border:1px solid var(--line);font-weight:500}
 .btn.sm{padding:6px 11px;font-size:13px;min-height:34px}
 .tag{display:inline-block;font-family:var(--mono);font-size:12px;padding:2px 9px;border-radius:99px;border:1px solid var(--line);color:var(--dim);margin:0 6px 6px 0}
-.tag.acc{color:var(--accent);border-color:#ff5d6c66}.tag.cy{color:var(--cyan);border-color:#38d6ff55}
+.tag.acc{color:var(--accent);border-color:var(--accent-line)}.tag.cy{color:var(--cyan);border-color:#38d6ff55}
 .ethics{border-left:3px solid var(--amber);background:#ffc2470f;padding:10px 14px;border-radius:0 8px 8px 0;margin:14px 0;font-size:14px}
 .talk{border-left:3px solid var(--cyan);background:#38d6ff0d;padding:10px 14px;border-radius:0 8px 8px 0;margin:16px 0;font-size:15px}
 .talk b{font-family:var(--mono);font-size:12px;color:var(--cyan);letter-spacing:1px;text-transform:uppercase;display:block;margin-bottom:2px}
@@ -60,7 +61,7 @@ header.top{position:sticky;top:0;z-index:20;background:#0a0e14ee;backdrop-filter
 a.logo{text-decoration:none}
 .back{font-family:var(--mono);font-size:13px;color:var(--dim);text-decoration:none;padding:5px 10px;border:1px solid var(--line);border-radius:8px;white-space:nowrap}
 .back:hover{color:var(--bg);background:var(--cyan);border-color:var(--cyan)}
-.welcome-nav{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.welcome-nav{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.welcome-nav .back{white-space:normal}
 .bar{height:3px;background:var(--line)}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--cyan));transition:width .4s}
 nav.tabs{display:flex;gap:6px;padding:12px 0;flex-wrap:wrap}
 nav.tabs button{background:transparent;border:1px solid var(--line);color:var(--dim);padding:7px 14px;border-radius:8px;font-family:var(--mono);font-size:13px;min-height:36px}
@@ -115,6 +116,19 @@ pre.code .r{color:var(--red)}pre.code .y{color:var(--amber)}pre.code .g{color:va
 .pitch{display:grid;gap:8px}
 .pitch div{background:#fff;color:#1b1f23;border-radius:10px;padding:10px 12px;font-size:14px}
 .pitch b{display:block}
+/* extra mock-ups used by the newer adventures */
+.post{background:#fff;color:#1b1f23;border:1px solid #d0d7de;border-radius:12px;padding:12px 14px;font-size:14px;margin:0 0 8px}
+.post .who{display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:6px;flex-wrap:wrap}.post .who b{color:#1b1f23}.post .who span{color:#667}
+.post .av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 12px var(--sans);color:#fff;background:#6e40c9;flex:none}
+.post .meta{color:#667;font-size:12px;margin-top:6px}
+.post.bad{border-color:#cf222e;box-shadow:inset 3px 0 0 #cf222e}
+.post p{margin:0 0 6px}
+.sms{display:grid;gap:8px}.sms p{margin:0;background:#e9e9eb;color:#1b1f23;border-radius:16px;padding:9px 13px;font-size:14px;max-width:92%}
+.sms p small{display:block;color:#667;font-size:11.5px;margin-bottom:2px}
+.led{background:#050505;border:1px solid #333;border-radius:8px;padding:10px 12px;font:13px/1.6 var(--mono);color:#ffb000;text-transform:uppercase;letter-spacing:.5px}
+.led .bad{color:#ff5d6c}.led .ok{color:#39ff88}
+.memo{background:#fffdf5;color:#1b1f23;border:1px solid #e6dcb8;border-radius:8px;padding:12px 14px;font-size:14px}
+.memo h4{margin:0 0 6px;font-size:14px}.memo p{margin:0 0 8px}.memo ul{margin:0 0 8px;padding-left:18px}
 /* result */
 .res{max-width:780px;margin:0 auto 40px}
 .res h2{font-size:26px}
@@ -137,7 +151,7 @@ pre.code .r{color:var(--red)}pre.code .y{color:var(--amber)}pre.code .g{color:va
 .flow .lvl b{font:12px var(--mono);color:var(--dim);padding-top:8px}
 .flow .opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .node{border:1px dashed var(--line);border-radius:8px;padding:6px 8px;font-size:12.5px;color:#56657c;line-height:1.35}
-.node.on{border:1px solid var(--accent);color:var(--text);background:#ff5d6c14}
+.node.on{border:1px solid var(--accent);color:var(--text);background:var(--accent-bg)}
 .node.on::after{content:"your choice";display:block;font:11px var(--mono);color:var(--accent);margin-top:3px}
 .node.on.to::after{content:"time ran out"}
 .epi{list-style:none;padding:0;margin:0;display:grid;gap:10px}
@@ -156,6 +170,7 @@ footer{color:var(--dim);font-size:12px;text-align:center;padding:10px 0 40px}
 @media(max-width:860px){.scene,.endgrid{grid-template-columns:minmax(0,1fr)}.scene{grid-template-areas:"story" "ev" "choose"}.ev{position:static}}
 @media(max-width:560px){.stat{font-size:12px;padding:4px 7px}h1{font-size:23px}.card{padding:16px}.flow .lvl{grid-template-columns:minmax(0,1fr)}.flow .opts{grid-template-columns:repeat(2,minmax(0,1fr))}.epi li{grid-template-columns:minmax(0,1fr);gap:2px}.meter{grid-template-columns:7.5em minmax(0,1fr) 2.4em}.logo small{display:none}}
 @media(prefers-reduced-motion:reduce){.dl{animation:none}.ch{transition:none}.stat.timer.crit b{animation:none}}
+:root{--accent:#ff5d6c;--ink:#2b0006;--accent-line:#ff5d6c66;--accent-bg:#ff5d6c14;--glow:#4a162a44}
 </style>
 <!--sitebar--><style>
 .sitebar{background:#0a0e14;border-bottom:1px solid #243044;position:relative;z-index:30}
@@ -170,7 +185,7 @@ footer{color:var(--dim);font-size:12px;text-align:center;padding:10px 0 40px}
 </head>
 <body>
 <!--sitebar--><div class="sitebar"><div class="sitebar-in"><a class="sitelogo" href="index.html">CYBER<span>QUEST</span></a>
-<nav aria-label="CyberQuest"><a href="index.html">Quests</a><a href="cyberquest-lockdown.html" class="on">Lockdown</a><a href="../CyberLearn/" target="_blank" rel="noopener">CyberLearn ↗</a></nav></div></div><!--/sitebar-->
+<nav aria-label="CyberQuest"><a href="index.html">Quests</a><a href="cyberquest-lockdown.html" class="on">Lockdown</a><a href="cyberquest-exposed.html">Exposed</a><a href="cyberquest-takeover.html">Takeover</a><a href="cyberquest-signal.html">Signal Failure</a><a href="../CyberLearn/" target="_blank" rel="noopener">CyberLearn ↗</a></nav></div></div><!--/sitebar-->
 
 <section id="welcome"><div class="card welcome-card"><p class="lead">Loading the incident file…</p></div></section>
 
@@ -201,23 +216,38 @@ footer{color:var(--dim);font-size:12px;text-align:center;padding:10px 0 40px}
 
 <script>
 {
-const KEY = "cyberquest-lockdown";
 const LV = ["Secondary","College","University"];
 const LVS = ["Ages 11–16","Ages 16–18","Technical detail"];
-const NAMES = {trust:"Trust",data:"Data safety",cost:"Cost",morale:"Staff morale"};
-const ACTN = 7;
 let S = null, tick = null, pick = {team:"", level:0, timer:0, show:false};
 const $ = id => document.getElementById(id);
 const clamp = v => Math.max(0, Math.min(100, v));
 const L = x => Array.isArray(x) ? x[S.level] : x;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
-const fresh = () => ({team:pick.team||"Response Team", level:pick.level, timer:pick.timer, show:false, m:{trust:50,data:50,cost:10,morale:60}, f:{}, path:[], hist:[], i:0, phase:"scene", entered:false, event:"", last:null});
-const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} };
-const load = () => { try{ const s = JSON.parse(localStorage.getItem(KEY)||"null"); return s && s.m && s.path ? s : null; }catch(e){ return null; } };
-const wipe = () => { try{ localStorage.removeItem(KEY); }catch(e){} };
-const supported = () => !!S.path[1] && (S.path[1].i === 0 || S.path[1].i === 3);
 const took = (act, i) => !!S.path[act-1] && S.path[act-1].i === i;
 const lockOf = c => c.lock ? c.lock() : null;
+
+/* ---------- the adventure: CFG, ACTS, ENDS, ENDING(), DEB, epilogue(), optional ADJUST(c, fx) ---------- */
+/* Lockdown: a fictional college is hit by phishing-led ransomware the week before exams.
+   Story data for adventures/engine.html. build.js inlines it to make docs/cyberquest-lockdown.html. */
+const CFG = {
+ key:"cyberquest-lockdown", caseNo:"NFC-0412",
+ learnLabel:"Read: Incident response on CyberLearn",
+ subtitle:"Lockdown · incident response story edition",
+ hello:"Welcome, responder.",
+ lead:"Northfield College is hit by ransomware the week before exams. Your team makes the calls across seven acts. Every choice changes what happens next, and some come back to bite you much later.",
+ rules:["Each act gives you <b>evidence</b> and a set of <b>choices</b>. Earlier decisions <b>unlock</b> or <b>lock</b> some of them. Talk it through as a team, then decide.",
+  "Four <b>hidden meters</b> track trust, data safety, cost and staff morale. They decide your ending.",
+  "There's no perfect score and no single right answer, just <b>consequences</b>.",
+  "After each choice, use the <b>Talk about it</b> question before moving on.",
+  "Work in teams of 2–4, or play as a whole room and vote."],
+ ethics:"Everything here is fictional or simulated. The attack techniques are described at a high level so you can <b>recognise and respond</b> to them. Skills for defence, not harm.",
+ startLabel:"Start the incident",
+ names:{trust:"Trust",data:"Data safety",cost:"Cost",morale:"Staff morale"}, inverse:["cost"],
+ start:{trust:50,data:50,cost:10,morale:60}, meterNote:"Higher is better, except cost.",
+ roles:[["IT / security lead","Stopping the spread, evidence"],["Head of college","Reputation, the law, the ransom"],["Comms officer","Parents, students, the press"],["Ms Patel","Being honest under pressure"]],
+ pacing:[["0–5 min","Intro, teams and roles"],["5–50 min","Seven acts, about 6 minutes each with discussion"],["50–60 min","Ending, path reveal and debrief"],["Optional","Second playthrough chasing a better ending (+25 min)"]]
+};
+const supported = () => !!S.path[1] && (S.path[1].i === 0 || S.path[1].i === 3);
 
 /* ---------- evidence builders ---------- */
 const phishMail = () => `<div class="email"><dl>
@@ -357,7 +387,7 @@ NIGHTJAR sanctions status: <span class="y">unconfirmed</span></pre>`;
 <div class="email" style="margin-top:10px"><dl><dt>From</dt><dd>news@northfield-gazette.example</dd><dt>Subject</dt><dd><b>Request for comment by 4pm</b></dd></dl><div class="bd"><p>We've been told student data was stolen from the college. Can you confirm?</p></div></div>`;
    const who = `<table class="pkt"><thead><tr><th>Who</th><th>Why they need to know</th></tr></thead><tbody>
 <tr><td>Students and parents</td><td>Their data may be out there</td></tr><tr><td>Staff</td><td>Can't teach without knowing the plan</td></tr>
-<tr><td>Police (Action Fraud)</td><td>It's a crime</td></tr><tr><td>ICO</td><td>Data protection regulator</td></tr><tr><td>Exam boards</td><td>Exams may be affected</td></tr></tbody></table>`;
+<tr><td>Police (Report Fraud)</td><td>It's a crime</td></tr><tr><td>ICO</td><td>Data protection regulator</td></tr><tr><td>Exam boards</td><td>Exams may be affected</td></tr></tbody></table>`;
    const law = `<pre class="code">UK GDPR Art. 33: notify the ICO within <span class="y">72 hours</span> of becoming aware
   Aware: Wed 07:50  →  deadline: <span class="r">Sat 07:50</span>
 UK GDPR Art. 34: tell affected people without undue delay
@@ -448,6 +478,37 @@ const ENDS = {
 const DEB = ["Which choice felt hardest, and why?","Was there a moment you'd go back and change?","Who was the most important person in this story, and why?","Should anyone ever pay a ransom?",
  ["What one online habit will you change after today?","What one rule would you add to your school or college's IT policy?","Which single control would have changed the outcome most, and at which act?"]];
 
+function epilogue(){
+ const f = S.f, leaked = f.paid || f.stalled || S.m.data<35;
+ return [
+  ["Ms Patel", f.patelLeads ? "Leads Northfield's phishing training. Staff say it's the only training they actually remember." : f.blamed ? "Left Northfield at the end of the year. She never told anyone at her new school what happened." : supported() ? "Now runs the staff phishing training. Her talk opens with \"I clicked it.\"" : "Still teaches at Northfield. She was never told how much her one click cost."],
+  ["Students", leaked && f.precise ? "Some had their records published, but scam calls mostly failed: families had been told exactly what to look out for." : leaked ? "Some had their records published online. A few started getting scam calls that used their real details." : f.reinfected ? "Lost a morning of exams when the network locked up again, and resat the papers a fortnight later." : f.postponed ? "Sat their exams a week late. Their coursework was restored." : "Sat their exams on time. Their coursework was restored."],
+  ["The college", f.police ? "Thanked by the NCSC: its evidence helped link NIGHTJAR to attacks on other schools." : f.coverup ? "Investigated by the ICO for misleading families about the breach." : f.waited ? "Criticised by the ICO for reporting late." : "The ICO closed the case, noting the quick and honest reporting."],
+  ["Next spring", f.fixedRight ? "A near-identical email arrived. Fourteen staff reported it within ten minutes, and nobody clicked." : f.punish ? "A member of staff clicked a similar email and told nobody, for fear of a warning." : "The new tool flagged the next phishing email, buried among 3,000 other alerts nobody had time to read."],
+  ["NIGHTJAR", f.paid ? "Used the payment to fund attacks on three more schools." : "Moved on to an easier target."]
+ ];
+}
+
+const ENDING = m => (m.data<35 || S.f.paid) ? "leaked" : (m.data>=65 && m.trust>=60 && m.cost<=60) ? "contained" : "bruised";
+
+/* rebuilds are slower without the on-site backups, and reconnecting early only works if Act 2 closed the way back in */
+function ADJUST(c, fx){
+ let extra = "";
+ if(c.slow && S.f.backupsHit){ fx.cost = (fx.cost||0)+20; extra = " Because the on-site backups were lost, rebuilding takes three weeks instead of five days."; }
+ if(c.dyn){
+  if(!supported()){ fx = {data:-20,cost:15,trust:-5}; S.f.reinfected = true; extra = "At 10:15, screens start locking again. The attacker's hidden account was never removed, and they walk straight back in. Exams are abandoned halfway through."; }
+  else { fx = {morale:5}; extra = "It works this time. All the accounts were reset back in Act 2, so the attacker's way back in was already closed. You got lucky that earlier choices covered you."; }
+ }
+ return [fx, extra];
+}
+
+const KEY = CFG.key, NAMES = CFG.names, ACTN = ACTS.length, INV = CFG.inverse || [];
+const fresh = () => ({team:pick.team||CFG.defaultTeam||"Response Team", level:pick.level, timer:pick.timer, show:false, m:{...CFG.start}, f:{}, path:[], hist:[], i:0, phase:"scene", entered:false, event:"", last:null});
+const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} };
+const load = () => { try{ const s = JSON.parse(localStorage.getItem(KEY)||"null"); return s && s.m && s.path ? s : null; }catch(e){ return null; } };
+const wipe = () => { try{ localStorage.removeItem(KEY); }catch(e){} };
+const goodOf = (k, v) => INV.includes(k) ? 100-v : v;
+
 /* ---------- welcome ---------- */
 function welcome(){
  stopT();
@@ -455,27 +516,23 @@ function welcome(){
  const saved = load();
  const seg = (k, opts) => `<div class="seg" role="group">${opts.map(o=>`<button data-k="${k}" data-v="${o.v}" aria-pressed="${pick[k]===o.v}">${o.t}${o.s?`<small>${o.s}</small>`:""}</button>`).join("")}</div>`;
  $("welcome").innerHTML = `<div class="card welcome-card">
-<nav class="welcome-nav"><a class="back" href="index.html">&larr; All CyberQuest quests</a><a class="back" href="../CyberLearn/blueteam.html#incident-response" target="_blank" rel="noopener">Read: Incident response on CyberLearn &#8599;</a></nav>
+<nav class="welcome-nav"><a class="back" href="index.html">&larr; All CyberQuest quests</a><a class="back" href="../CyberLearn/blueteam.html#incident-response" target="_blank" rel="noopener">${CFG.learnLabel} &#8599;</a></nav>
 <pre class="ascii mono">  ____      _               ___                   _
  / ___|   _| |__   ___ _ __ / _ \\ _   _  ___  ___| |_
 | |  | | | | '_ \\ / _ \\ '__| | | | | | |/ _ \\/ __| __|
 | |__| |_| | |_) |  __/ |  | |_| | |_| |  __/\\__ \\ |_
  \\____\\__, |_.__/ \\___|_|   \\__\\_\\\\__,_|\\___||___/\\__|
       |___/                                            </pre>
-<div class="subtitle">Lockdown · incident response story edition</div>
-<h1>Welcome, responder.</h1>
-<p class="lead">Northfield College is hit by ransomware the week before exams. Your team makes the calls across seven acts. Every choice changes what happens next, and some come back to bite you much later.</p>
-<ul class="rules"><li>Each act gives you <b>evidence</b> and a set of <b>choices</b>. Earlier decisions <b>unlock</b> or <b>lock</b> some of them. Talk it through as a team, then decide.</li>
-<li>Four <b>hidden meters</b> track trust, data safety, cost and staff morale. They decide your ending.</li>
-<li>There's no perfect score and no single right answer, just <b>consequences</b>.</li>
-<li>After each choice, use the <b>Talk about it</b> question before moving on.</li>
-<li>Work in teams of 2–4, or play as a whole room and vote.</li></ul>
-<div class="ethics"><b>&#9878;&#65039; Rules of engagement:</b> Everything here is fictional or simulated. The attack techniques are described at a high level so you can <b>recognise and respond</b> to them. Skills for defence, not harm.</div>
+<div class="subtitle">${CFG.subtitle}</div>
+<h1>${CFG.hello}</h1>
+<p class="lead">${CFG.lead}</p>
+<ul class="rules">${CFG.rules.map(r=>`<li>${r}</li>`).join("\n")}</ul>
+<div class="ethics"><b>&#9878;&#65039; Rules of engagement:</b> ${CFG.ethics}</div>
 <label class="optlbl" for="teamname">Team name</label>
 <input id="teamname" type="text" maxlength="30" placeholder="e.g. Null Pointers" autocomplete="off" value="${esc(pick.team)}">
 <span class="optlbl">Who's playing?</span>${seg("level",[0,1,2].map(v=>({v,t:LV[v],s:LVS[v]})))}
 <span class="optlbl">Decision timer</span>${seg("timer",[{v:0,t:"Off"},{v:90,t:"90 seconds"},{v:45,t:"45 seconds"}])}
-<p class="row" style="margin:20px 0 0"><button class="btn" id="startbtn">&#9654; Start the incident</button>${saved?`<button class="btn sec" id="resume">Resume ${esc(saved.team)}: Act ${Math.min(saved.i+1,ACTN)}</button>`:""}</p>
+<p class="row" style="margin:20px 0 0"><button class="btn" id="startbtn">&#9654; ${CFG.startLabel}</button>${saved?`<button class="btn sec" id="resume">Resume ${esc(saved.team)}: Act ${Math.min(saved.i+1,ACTN)}</button>`:""}</p>
 <p class="lead" style="margin:12px 0 0;font-size:13px">Progress saves in this browser. Keys 1–4 pick a choice, Enter continues.</p></div>`;
  $("teamname").oninput = e => { pick.team = e.target.value.trim(); };
  $("welcome").querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{ const k=b.dataset.k, v=b.dataset.v; pick[k] = k==="show" ? v==="true" : Number(v); welcome(); });
@@ -505,9 +562,9 @@ function hud(){
 function route(){ hud(); save(); if(S.phase==="end") end(); else if(S.phase==="result") result(); else scene(); }
 const stopT = () => { if(tick){ clearInterval(tick); tick=null; } $("timerBox").classList.add("hidden"); };
 
-const meterHTML = () => `<div class="meters">${Object.keys(NAMES).map(k=>{const v=S.m[k], good=k==="cost"?100-v:v, c=good>=60?"var(--green)":good>=35?"var(--amber)":"var(--red)";return `<div class="meter"><span>${NAMES[k]}</span><div class="t"><i style="width:${v}%;background:${c}"></i></div><output>${v}</output></div>`}).join("")}</div>`;
+const meterHTML = () => `<div class="meters">${Object.keys(NAMES).map(k=>{const v=S.m[k], good=goodOf(k,v), c=good>=60?"var(--green)":good>=35?"var(--amber)":"var(--red)";return `<div class="meter"><span>${NAMES[k]}</span><div class="t"><i style="width:${v}%;background:${c}"></i></div><output>${v}</output></div>`}).join("")}</div>`;
 function renderMeters(){
- $("tab-meters").innerHTML = (S.show || S.phase==="end") ? `<div class="card" style="max-width:640px"><h2>&#128202; Meters</h2><p class="lead">Higher is better, except cost.</p>${meterHTML()}</div>`
+ $("tab-meters").innerHTML = (S.show || S.phase==="end") ? `<div class="card" style="max-width:640px"><h2>&#128202; Meters</h2><p class="lead">${CFG.meterNote}</p>${meterHTML()}</div>`
   : `<div class="card" style="max-width:640px"><h2>&#128202; Meters</h2><p class="lead">The meters are hidden until the end, like real life: you rarely know how well you're doing during an incident.</p></div>`;
 }
 
@@ -519,7 +576,7 @@ function scene(){
  $("tab-story").innerHTML = `<div class="scene">
  <div class="story card"><div><span class="tag acc">Act ${a.act} of ${ACTN}</span><span class="tag">${a.clock}</span><span class="tag cy">Decides: ${a.who}</span></div>
   <h2>${a.title}</h2>${S.event?`<p class="event"><b>Meanwhile…</b> ${S.event}</p>`:""}<p>${L(a.text())}</p></div>
- <div class="ev card"><div class="evh"><span>Evidence ${a.act}A · ${L(a.tab)}</span><span>Case NFC-0412</span></div>${L(a.ev())}</div>
+ <div class="ev card"><div class="evh"><span>Evidence ${a.act}A · ${L(a.tab)}</span><span>Case ${CFG.caseNo}</span></div>${L(a.ev())}</div>
  <div class="choose"><p class="q">${L(a.q)}</p><div class="choices">${a.choices.map((c,i)=>{const lk=lockOf(c);return lk?`<button class="ch locked" data-i="${i}" disabled aria-disabled="true"><span class="k">&#128274;</span><span><span class="t">${c.t}</span><span class="why">${lk}</span></span></button>`:`<button class="ch" data-i="${i}"><span class="k">${i+1}</span><span>${c.unlock?`<span class="unl">&#128275; ${c.unlock}</span>`:""}<span class="t">${c.t}</span><span class="d">${L(c.d)}</span></span></button>`}).join("")}</div></div>
  </div>`;
  $("tab-story").querySelectorAll(".ch").forEach(b=>b.onclick=()=>choose(Number(b.dataset.i), false));
@@ -538,11 +595,7 @@ function choose(i, to){
  S.hist.push(JSON.stringify({m:S.m,f:S.f,path:S.path,i:S.i,event:S.event}));
  const before = {...S.m};
  let fx = {...(c.fx||{})}, extra = "";
- if(c.slow && S.f.backupsHit){ fx.cost = (fx.cost||0)+20; extra = " Because the on-site backups were lost, rebuilding takes three weeks instead of five days."; }
- if(c.dyn){
-  if(!supported()){ fx = {data:-20,cost:15,trust:-5}; S.f.reinfected = true; extra = "At 10:15, screens start locking again. The attacker's hidden account was never removed, and they walk straight back in. Exams are abandoned halfway through."; }
-  else { fx = {morale:5}; extra = "It works this time. All the accounts were reset back in Act 2, so the attacker's way back in was already closed. You got lucky that earlier choices covered you."; }
- }
+ if(typeof ADJUST==="function") [fx, extra] = ADJUST(c, fx);
  for(const k in fx) S.m[k] = clamp(S.m[k]+fx[k]);
  if(c.flag) S.f[c.flag] = true;
  if(c.flag2) S.f[c.flag2] = true;
@@ -554,7 +607,7 @@ function choose(i, to){
 function result(){
  window.scrollTo(0,0);
  const a = ACTS[S.i], p = S.path[S.i], c = a.choices[p.i], {before, extra} = S.last;
- const d = Object.keys(NAMES).filter(k=>S.m[k]!==before[k]).map(k=>{const up=S.m[k]>before[k], good=k==="cost"?!up:up;return `<span class="dl ${good?"up":"dn"}">${NAMES[k]} ${up?"▲":"▼"}</span>`}).join("");
+ const d = Object.keys(NAMES).filter(k=>S.m[k]!==before[k]).map(k=>{const up=S.m[k]>before[k], good=INV.includes(k)?!up:up;return `<span class="dl ${good?"up":"dn"}">${NAMES[k]} ${up?"▲":"▼"}</span>`}).join("");
  const last = S.i===ACTN-1;
  $("tab-story").innerHTML = `<div class="res card">
  <div><span class="tag acc">Act ${a.act} of ${ACTN}</span><span class="tag">${a.clock}</span></div>
@@ -569,20 +622,10 @@ function result(){
 }
 
 /* ---------- ending ---------- */
-function epilogue(){
- const f = S.f, leaked = f.paid || f.stalled || S.m.data<35;
- return [
-  ["Ms Patel", f.patelLeads ? "Leads Northfield's phishing training. Staff say it's the only training they actually remember." : f.blamed ? "Left Northfield at the end of the year. She never told anyone at her new school what happened." : supported() ? "Now runs the staff phishing training. Her talk opens with \"I clicked it.\"" : "Still teaches at Northfield. She was never told how much her one click cost."],
-  ["Students", leaked && f.precise ? "Some had their records published, but scam calls mostly failed: families had been told exactly what to look out for." : leaked ? "Some had their records published online. A few started getting scam calls that used their real details." : f.reinfected ? "Lost a morning of exams when the network locked up again, and resat the papers a fortnight later." : f.postponed ? "Sat their exams a week late. Their coursework was restored." : "Sat their exams on time. Their coursework was restored."],
-  ["The college", f.police ? "Thanked by the NCSC: its evidence helped link NIGHTJAR to attacks on other schools." : f.coverup ? "Investigated by the ICO for misleading families about the breach." : f.waited ? "Criticised by the ICO for reporting late." : "The ICO closed the case, noting the quick and honest reporting."],
-  ["Next spring", f.fixedRight ? "A near-identical email arrived. Fourteen staff reported it within ten minutes, and nobody clicked." : f.punish ? "A member of staff clicked a similar email and told nobody, for fear of a warning." : "The new tool flagged the next phishing email, buried among 3,000 other alerts nobody had time to read."],
-  ["NIGHTJAR", f.paid ? "Used the payment to fund attacks on three more schools." : "Moved on to an easier target."]
- ];
-}
 function end(){
  stopT(); window.scrollTo(0,0);
  const m = S.m;
- const key = (m.data<35 || S.f.paid) ? "leaked" : (m.data>=65 && m.trust>=60 && m.cost<=60) ? "contained" : "bruised";
+ const key = ENDING(m);
  const e = ENDS[key];
  const flow = ACTS.map((a,r)=>`<div class="lvl"><b>Act ${a.act}</b><div class="opts">${a.choices.map((c,i)=>{const p=S.path[r], on=p&&p.i===i, lk=!on&&lockOf(c);return `<div class="node${on?" on":""}${on&&p.to?" to":""}${lk?" lk":""}">${lk?"&#128274; ":""}${c.t}</div>`}).join("")}</div></div>`).join("");
  $("tab-story").innerHTML = `<div class="card"><div class="subtitle" style="margin:0 0 6px">${e.k} · ${esc(S.team)}</div><h1 style="font-size:clamp(32px,5vw,48px)">${e.t}</h1><p class="lead" style="font-size:17px;max-width:62ch">${e.d}</p>
@@ -604,9 +647,8 @@ function renderBrief(){
  $("tab-brief").innerHTML = `<div class="grid2">
  <div class="card"><h2>&#127919; How to play</h2><ul class="rules"><li>Read the story and the evidence out loud.</li><li>Discuss for a minute or two. The person whose role <b>decides</b> has the final say, or the room votes.</li><li>Pick a choice (or press 1, 2 or 3).</li><li>Use the <b>Talk about it</b> question, then move on.</li><li>Some choices are <b>&#128274; locked</b> or <b>&#128275; unlocked</b> by what you did earlier. Locked ones stay on screen so you can see what you missed.</li><li>At the end, compare your path with the ones you didn't take.</li></ul></div>
  <div class="card"><h2>&#129489;&#8205;&#128188; Roles</h2><table class="sum"><thead><tr><th>Role</th><th>Cares about</th></tr></thead><tbody>
- <tr><td>IT / security lead</td><td>Stopping the spread, evidence</td></tr><tr><td>Head of college</td><td>Reputation, the law, the ransom</td></tr>
- <tr><td>Comms officer</td><td>Parents, students, the press</td></tr><tr><td>Ms Patel</td><td>Being honest under pressure</td></tr></tbody></table></div>
- <div class="card"><h2>&#9201; Session timing</h2><div class="pace"><b>0–5 min</b><span>Intro, teams and roles</span><b>5–50 min</b><span>Seven acts, about 6 minutes each with discussion</span><b>50–60 min</b><span>Ending, path reveal and debrief</span><b>Optional</b><span>Second playthrough chasing a better ending (+25 min)</span></div>
+ ${CFG.roles.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</tbody></table></div>
+ <div class="card"><h2>&#9201; Session timing</h2><div class="pace">${CFG.pacing.map(r=>`<b>${r[0]}</b><span>${r[1]}</span>`).join("")}</div>
  <p class="row" style="margin-top:16px"><button class="btn sec sm" id="restart">Restart this team</button><button class="btn sec sm" id="toWelcome">Back to start screen</button></p></div></div>`;
  $("restart").onclick = () => { pick = {team:S.team, level:S.level, timer:S.timer, show:S.show}; S = fresh(); tab("story"); route(); };
  $("toWelcome").onclick = () => { stopT(); save(); welcome(); };

@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CyberQuest: Takeover</title>
+<meta name="description" content="A choose-your-response tabletop exercise: scammers take over a fictional music festival's social media account and sell fake tickets to fans across eight acts.">
+<style>
+/* Shared engine for CyberQuest team adventures (built from adventures/engine.html + adventures/<id>.js).
+   VOICE: CyberQuest house style, the incident-response story edition
+   IDEA: a SOC incident console: sticky status bar, case file panels, white mock-ups of real artefacts
+   PICTURE: the live scene: story panel, evidence mock-up, choice cards, decision timer in the top bar
+   COLOUR and TYPE: CyberQuest dark #0a0e14 with its two radial glows, one accent per adventure, system sans + mono labels
+   LAYOUT: CyberQuest welcome card, then header + tabs; story left, evidence right on wide screens, stacked on narrow */
+:root{--accent:#ff5d6c;--ink:#2b0006;--accent-line:#ff5d6c66;--accent-bg:#ff5d6c14;--glow:#4a162a44;--bg:#0a0e14;--panel:#111823;--panel2:#161f2e;--line:#243044;--text:#d6e2f0;--dim:#7e8ea6;--green:#39ff88;--cyan:#38d6ff;--amber:#ffc247;--red:#ff5d6c;
+--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;--sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.5}
+body{min-height:100vh;font-size:16px;overflow-x:clip;background-image:radial-gradient(circle at 15% -10%,#12304a55,transparent 45%),radial-gradient(circle at 100% 0,var(--glow),transparent 40%);background-attachment:fixed}
+code,pre,.mono{font-family:var(--mono)}
+a{color:var(--cyan)}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.hidden{display:none!important}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+h1,h2,h3{line-height:1.2;margin:0 0 10px;text-wrap:balance}
+h1{font-size:28px}h2{font-size:22px}h3{font-size:18px}
+.lead{color:var(--dim);margin:0 0 16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}
+.btn{background:var(--accent);color:var(--ink);border:0;padding:11px 18px;border-radius:8px;font-weight:700;min-height:44px}
+.btn:hover{filter:brightness(1.1)}
+.btn.sec{background:var(--panel2);color:var(--text);border:1px solid var(--line);font-weight:500}
+.btn.sm{padding:6px 11px;font-size:13px;min-height:34px}
+.tag{display:inline-block;font-family:var(--mono);font-size:12px;padding:2px 9px;border-radius:99px;border:1px solid var(--line);color:var(--dim);margin:0 6px 6px 0}
+.tag.acc{color:var(--accent);border-color:var(--accent-line)}.tag.cy{color:var(--cyan);border-color:#38d6ff55}
+.ethics{border-left:3px solid var(--amber);background:#ffc2470f;padding:10px 14px;border-radius:0 8px 8px 0;margin:14px 0;font-size:14px}
+.talk{border-left:3px solid var(--cyan);background:#38d6ff0d;padding:10px 14px;border-radius:0 8px 8px 0;margin:16px 0;font-size:15px}
+.talk b{font-family:var(--mono);font-size:12px;color:var(--cyan);letter-spacing:1px;text-transform:uppercase;display:block;margin-bottom:2px}
+/* welcome */
+#welcome{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 12px}
+.welcome-card{max-width:720px;width:100%}
+.ascii{color:var(--accent);font-size:12px;line-height:1.15;margin:0 0 14px;overflow:auto}
+.subtitle{font-family:var(--mono);color:var(--cyan);letter-spacing:3px;text-transform:uppercase;font-size:13px;margin:-6px 0 14px}
+ul.rules{padding-left:20px;color:var(--dim);margin:0 0 6px}ul.rules li{margin:4px 0}ul.rules b{color:var(--text)}
+.optlbl{display:block;color:var(--dim);font-size:14px;margin:16px 0 6px}
+input[type=text]{width:100%;background:#0b111a;border:1px solid var(--line);color:var(--text);padding:10px 12px;border-radius:8px;font-family:var(--mono);font-size:16px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 14px;min-height:44px;text-align:left;font-size:14px}
+.seg button small{display:block;color:var(--dim);font-family:var(--mono);font-size:11.5px}
+.seg button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:#fff}
+/* header */
+header.top{position:sticky;top:0;z-index:20;background:#0a0e14ee;backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topin{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;padding:10px 0}
+.logo{font-family:var(--mono);font-weight:700;color:var(--accent);letter-spacing:.5px}
+.logo span{color:var(--dim);font-weight:400}.logo small{color:var(--dim);font-weight:400;font-size:11px;letter-spacing:1px;margin-left:8px}
+.stat{font-family:var(--mono);font-size:14px;background:var(--panel);border:1px solid var(--line);padding:5px 10px;border-radius:8px;white-space:nowrap}
+.stat b{color:var(--cyan)}
+.stat.timer b{color:var(--green);font-size:16px}.stat.timer.warn b{color:var(--amber)}.stat.timer.crit b{color:var(--red);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.35}}
+.spacer{flex:1}
+a.logo{text-decoration:none}
+.back{font-family:var(--mono);font-size:13px;color:var(--dim);text-decoration:none;padding:5px 10px;border:1px solid var(--line);border-radius:8px;white-space:nowrap}
+.back:hover{color:var(--bg);background:var(--cyan);border-color:var(--cyan)}
+.welcome-nav{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.welcome-nav .back{white-space:normal}
+.bar{height:3px;background:var(--line)}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--cyan));transition:width .4s}
+nav.tabs{display:flex;gap:6px;padding:12px 0;flex-wrap:wrap}
+nav.tabs button{background:transparent;border:1px solid var(--line);color:var(--dim);padding:7px 14px;border-radius:8px;font-family:var(--mono);font-size:13px;min-height:36px}
+nav.tabs button.on{color:var(--bg);background:var(--accent);border-color:var(--accent);font-weight:700}
+nav.tabs button:hover:not(.on){color:var(--text);border-color:var(--dim)}
+/* scene */
+.scene{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"story ev" "choose ev";gap:16px;align-items:start;padding-bottom:40px}
+.story{grid-area:story}.ev{grid-area:ev;position:sticky;top:84px}.choose{grid-area:choose}
+.story h2{font-size:26px}
+.story p{margin:0 0 10px}
+.event{border-left:3px solid var(--amber);background:#ffc2470f;padding:10px 14px;border-radius:0 8px 8px 0;margin:10px 0 12px;font-size:15px}
+.event b{color:var(--amber)}
+.q{font-weight:700;font-size:19px;margin:0 0 12px}
+.choices{display:grid;gap:10px}
+.ch{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:start;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:left;transition:.15s;width:100%}
+.ch:hover{border-color:var(--accent);transform:translateY(-2px)}
+.ch .k{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);display:grid;place-items:center;font:700 14px var(--mono);color:var(--accent)}
+.ch .t{font-weight:700;display:block;margin-bottom:2px}
+.ch .d{color:var(--dim);font-size:14px}
+.ch.locked{cursor:not-allowed;border-style:dashed;background:transparent;opacity:.6}
+.ch.locked:hover{border-color:var(--line);transform:none}
+.ch.locked .k{color:var(--dim);font-size:13px}.ch.locked .t{color:var(--dim)}
+.ch .why{display:block;font:12.5px var(--mono);color:var(--dim)}
+.ch .unl{display:block;font:12px var(--mono);color:var(--green);margin-bottom:3px}
+.node.lk{opacity:.55}
+.evh{display:flex;justify-content:space-between;gap:8px;font-family:var(--mono);font-size:12px;color:var(--dim);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px}
+/* mock-ups */
+.email{border:1px solid #d0d7de;border-radius:10px;padding:14px;background:#fff;color:#1b1f23;font-size:14px}
+.email dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;margin:0 0 10px;font-size:13px}
+.email dt{color:#667}.email dd{margin:0;overflow-wrap:anywhere}
+.email .bd{border-top:1px solid #e3e6ea;padding-top:10px}
+.email .bd p{margin:0 0 8px}
+.fake{display:inline-block;background:#0969da;color:#fff;border-radius:6px;padding:7px 14px;margin:2px 0 8px;font-weight:600;font-size:13px}
+.hover{background:#fff8c5;border:1px dashed #bf8700;border-radius:6px;padding:7px 10px;font-size:12.5px;margin-top:8px;overflow-wrap:anywhere}
+pre.code{background:#0b111a;border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto;font-size:12.5px;margin:10px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;color:#cfe}
+pre.code .r{color:var(--red)}pre.code .y{color:var(--amber)}pre.code .g{color:var(--green)}
+.pkt{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12px;margin:10px 0 0}
+.pkt th,.pkt td{padding:5px 7px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.pkt th{color:var(--dim);font-weight:400}
+.pkt tr.hot td{color:#ffb3ba;background:#ff5d6c12}
+.sev{font-weight:700}.sev.h{color:var(--red)}.sev.m{color:var(--amber)}.sev.l{color:var(--green)}
+.chat{display:grid;gap:8px}
+.chat p{margin:0;background:#fff;color:#1b1f23;border-radius:12px;padding:8px 12px;font-size:14px}
+.chat p b{display:block;font-size:11.5px;color:#667}
+.chat p.them{background:#1c0b10;color:#ffd0d5;border:1px solid #5a1d28}.chat p.them b{color:#ff8a96}
+.ransom{background:#05080c;border:1px solid #5a1d28;border-radius:10px;padding:14px;font:13px/1.55 var(--mono);color:#ffd0d5}
+.ransom strong{color:var(--red)}
+.redact{background:#1b1f23;color:#1b1f23;border-radius:2px;padding:0 3px}
+.check{list-style:none;padding:0;margin:0;display:grid;gap:6px;font-family:var(--mono);font-size:13px}
+.check li{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;display:flex;justify-content:space-between;gap:10px}
+.check .ok{color:var(--green)}.check .no{color:var(--red)}.check .mid{color:var(--amber)}
+.pitch{display:grid;gap:8px}
+.pitch div{background:#fff;color:#1b1f23;border-radius:10px;padding:10px 12px;font-size:14px}
+.pitch b{display:block}
+/* extra mock-ups used by the newer adventures */
+.post{background:#fff;color:#1b1f23;border:1px solid #d0d7de;border-radius:12px;padding:12px 14px;font-size:14px;margin:0 0 8px}
+.post .who{display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:6px;flex-wrap:wrap}.post .who b{color:#1b1f23}.post .who span{color:#667}
+.post .av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 12px var(--sans);color:#fff;background:#6e40c9;flex:none}
+.post .meta{color:#667;font-size:12px;margin-top:6px}
+.post.bad{border-color:#cf222e;box-shadow:inset 3px 0 0 #cf222e}
+.post p{margin:0 0 6px}
+.sms{display:grid;gap:8px}.sms p{margin:0;background:#e9e9eb;color:#1b1f23;border-radius:16px;padding:9px 13px;font-size:14px;max-width:92%}
+.sms p small{display:block;color:#667;font-size:11.5px;margin-bottom:2px}
+.led{background:#050505;border:1px solid #333;border-radius:8px;padding:10px 12px;font:13px/1.6 var(--mono);color:#ffb000;text-transform:uppercase;letter-spacing:.5px}
+.led .bad{color:#ff5d6c}.led .ok{color:#39ff88}
+.memo{background:#fffdf5;color:#1b1f23;border:1px solid #e6dcb8;border-radius:8px;padding:12px 14px;font-size:14px}
+.memo h4{margin:0 0 6px;font-size:14px}.memo p{margin:0 0 8px}.memo ul{margin:0 0 8px;padding-left:18px}
+/* result */
+.res{max-width:780px;margin:0 auto 40px}
+.res h2{font-size:26px}
+.deltas{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.dl{font-family:var(--mono);font-size:13px;padding:4px 12px;border-radius:99px;border:1px solid;animation:pop .35s ease both}
+.dl.up{color:var(--green);border-color:#39ff8866;background:#39ff880d}.dl.dn{color:var(--red);border-color:#ff5d6c66;background:#ff5d6c0d}
+.dl:nth-child(2){animation-delay:.1s}.dl:nth-child(3){animation-delay:.2s}.dl:nth-child(4){animation-delay:.3s}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+/* meters */
+.meters{display:grid;gap:10px}
+.meter{display:grid;grid-template-columns:8.5em minmax(0,1fr) 2.6em;gap:10px;align-items:center;font-size:14px}
+.meter .t{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+.meter .t i{display:block;height:100%;border-radius:5px;transition:width .5s}
+.meter output{text-align:right;font:13px var(--mono);color:var(--dim)}
+/* ending */
+.endgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.flow{display:grid;gap:8px}
+.flow .lvl{display:grid;grid-template-columns:4.5em minmax(0,1fr);gap:10px;align-items:start}
+.flow .lvl b{font:12px var(--mono);color:var(--dim);padding-top:8px}
+.flow .opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.node{border:1px dashed var(--line);border-radius:8px;padding:6px 8px;font-size:12.5px;color:#56657c;line-height:1.35}
+.node.on{border:1px solid var(--accent);color:var(--text);background:var(--accent-bg)}
+.node.on::after{content:"your choice";display:block;font:11px var(--mono);color:var(--accent);margin-top:3px}
+.node.on.to::after{content:"time ran out"}
+.epi{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.epi li{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:10px;font-size:15px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.epi li b{font:12px var(--mono);color:var(--cyan);letter-spacing:1px;text-transform:uppercase;padding-top:3px}
+ol.deb{padding-left:1.3em;margin:0;color:var(--dim)}ol.deb li{margin-bottom:6px}ol.deb li span{color:var(--text)}
+/* briefing */
+table.sum{width:100%;border-collapse:collapse;font-size:14px}
+table.sum td,table.sum th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.sum th{color:var(--dim);font-family:var(--mono);font-size:12px;font-weight:400}
+.pace{display:grid;grid-template-columns:100px minmax(0,1fr);gap:6px 12px;font-size:14px}
+.pace b{font-family:var(--mono);color:var(--cyan)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;padding-bottom:40px}
+.copied{font:13px var(--mono);color:var(--green)}
+footer{color:var(--dim);font-size:12px;text-align:center;padding:10px 0 40px}
+@media(max-width:860px){.scene,.endgrid{grid-template-columns:minmax(0,1fr)}.scene{grid-template-areas:"story" "ev" "choose"}.ev{position:static}}
+@media(max-width:560px){.stat{font-size:12px;padding:4px 7px}h1{font-size:23px}.card{padding:16px}.flow .lvl{grid-template-columns:minmax(0,1fr)}.flow .opts{grid-template-columns:repeat(2,minmax(0,1fr))}.epi li{grid-template-columns:minmax(0,1fr);gap:2px}.meter{grid-template-columns:7.5em minmax(0,1fr) 2.4em}.logo small{display:none}}
+@media(prefers-reduced-motion:reduce){.dl{animation:none}.ch{transition:none}.stat.timer.crit b{animation:none}}
+:root{--accent:#ff7ac8;--ink:#33001f;--accent-line:#ff7ac866;--accent-bg:#ff7ac814;--glow:#4a163a44}
+</style>
+<!--sitebar--><style>
+.sitebar{background:#0a0e14;border-bottom:1px solid #243044;position:relative;z-index:30}
+.sitebar-in{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.sitebar .sitelogo{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-weight:700;color:#39ff88;text-decoration:none;font-size:18px;letter-spacing:.5px}
+.sitebar .sitelogo span{color:#8a9ab2;font-weight:400}
+.sitebar nav{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.sitebar nav a{color:#8a9ab2;text-decoration:none;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:13px;padding:6px 12px;border:1px solid #243044;border-radius:8px}
+.sitebar nav a:hover,.sitebar nav a.on{color:#0a0e14;background:#39ff88;border-color:#39ff88}
+@media print{.sitebar{display:none}}
+</style><!--/sitebar-->
+</head>
+<body>
+<!--sitebar--><div class="sitebar"><div class="sitebar-in"><a class="sitelogo" href="index.html">CYBER<span>QUEST</span></a>
+<nav aria-label="CyberQuest"><a href="index.html">Quests</a><a href="cyberquest-lockdown.html">Lockdown</a><a href="cyberquest-exposed.html">Exposed</a><a href="cyberquest-takeover.html" class="on">Takeover</a><a href="cyberquest-signal.html">Signal Failure</a><a href="../CyberLearn/" target="_blank" rel="noopener">CyberLearn ↗</a></nav></div></div><!--/sitebar-->
+
+<section id="welcome"><div class="card welcome-card"><p class="lead">Loading the crew chat…</p></div></section>
+
+<div id="app" class="hidden">
+<header class="top"><div class="wrap"><div class="topin">
+  <div class="logo">CYBER<span>QUEST</span><small>TAKEOVER</small></div>
+  <a class="back" href="index.html">&larr; CyberQuest</a>
+  <a class="back" href="../CyberLearn/safety.html#when-something-goes-wrong" target="_blank" rel="noopener">&#128218; CyberLearn &#8599;</a>
+  <div class="stat">Team <b id="hTeam">–</b></div>
+  <div class="stat">Act <b id="hAct">1/8</b></div>
+  <div class="stat">&#128339; <b id="hClock">Fri 16:20</b></div>
+  <div class="spacer"></div>
+  <div class="stat" id="hLevel">Secondary</div>
+  <div class="stat timer hidden" id="timerBox">&#9201; <b id="hTimer">0:60</b></div>
+</div></div><div class="bar"><i id="hBar"></i></div></header>
+<main class="wrap">
+  <nav class="tabs" id="tabs">
+    <button data-tab="story" class="on">&#127916; Story</button>
+    <button data-tab="meters" id="tabMeters">&#128202; Meters</button>
+    <button data-tab="brief">&#128203; Briefing</button>
+  </nav>
+  <section id="tab-story"></section>
+  <section id="tab-meters" class="hidden"></section>
+  <section id="tab-brief" class="hidden"></section>
+</main>
+<footer>CyberQuest: Takeover &middot; Riverside Sound, Flocker, Neon Harbour and everyone in this story are fictional.</footer>
+</div>
+
+<script>
+{
+const LV = ["Secondary","College","University"];
+const LVS = ["Ages 11–16","Ages 16–18","Technical detail"];
+let S = null, tick = null, pick = {team:"", level:0, timer:0, show:false};
+const $ = id => document.getElementById(id);
+const clamp = v => Math.max(0, Math.min(100, v));
+const L = x => Array.isArray(x) ? x[S.level] : x;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const took = (act, i) => !!S.path[act-1] && S.path[act-1].i === i;
+const lockOf = c => c.lock ? c.lock() : null;
+
+/* ---------- the adventure: CFG, ACTS, ENDS, ENDING(), DEB, epilogue(), optional ADJUST(c, fx) ---------- */
+/* Takeover: a volunteer-run teen music festival loses its main social media account to scammers ten days before the gates open.
+   Story data for adventures/engine.html. build.js inlines it to make docs/cyberquest-takeover.html. */
+const CFG = {
+ key:"cyberquest-takeover", caseNo:"RS-1006",
+ learnLabel:"Read: Staying safe on CyberLearn",
+ subtitle:"Takeover · account hijack and scam story edition",
+ hello:"Welcome, crew.",
+ lead:"Riverside Sound is a small music festival run by a few staff and a lot of student volunteers. Ten days before the gates open, scammers take over its social media account and start selling fake tickets to fans. Your team makes the calls across eight acts, and every choice changes who gets hurt.",
+ rules:["Each act gives you <b>evidence</b> and a set of <b>choices</b>. Earlier decisions <b>unlock</b> or <b>lock</b> some of them. Talk it through as a team, then decide.",
+  "Four <b>hidden meters</b> track fan trust, fan safety, cost and crew morale. They decide your ending.",
+  "There's no perfect score and no single right answer, just <b>consequences</b>.",
+  "After each choice, use the <b>Talk about it</b> question before moving on.",
+  "Work in teams of 2–4, or play as a whole room and vote."],
+ ethics:"Everything here is fictional or simulated, including the Flocker app. The scams are described so you can <b>recognise and stop</b> them. If it ever happens to you for real, tell a trusted adult, contact your bank straight away if money is involved, and report it.",
+ startLabel:"Open the crew chat",
+ names:{trust:"Fan trust",safety:"Fan safety",cost:"Cost",crew:"Crew morale"}, inverse:["cost"],
+ start:{trust:60,safety:50,cost:10,crew:60}, meterNote:"Higher is better, except cost. Fan safety is how well fans were protected from the scammers.",
+ roles:[["Tola Adeyemi, festival manager","The festival, the money, the final say"],["Jordan, 17, social media volunteer","The account, owning up, fixing it"],["Comms crew","Fans, parents, the other channels"],["Gate team","Festival day and who gets in"]],
+ pacing:[["0–5 min","Intro, teams and roles"],["5–55 min","Eight acts, about 6 minutes each with discussion"],["55–65 min","Ending, path reveal and debrief"],["Optional","Second playthrough chasing a better ending (+25 min)"]]
+};
+const backIn = () => !!(S.f.quickBack || S.f.officialRecovery);
+const honestLine = () => (took(4,0)||took(4,3)) && (took(5,0)||took(5,3));
+
+/* ---------- evidence builders ---------- */
+const strikeDM = () => `<div class="post"><div class="who"><span class="av" style="background:#1f6feb">F</span><b>Flocker Support Team ✔</b><span>· direct message</span></div>
+<p><b>Final notice: copyright violation.</b> Your account @RiversideSound used music without permission in a recent video. Your account will be <b>permanently deleted in 24 hours</b> unless you appeal.</p>
+<span class="fake">Appeal now</span><div class="meta">Sent 16:18 · This account follows 0 people</div></div>
+${S.level>=1?`<div class="hover">The "Appeal now" button goes to <span class="mono">flocker-appeals-centre.example/login</span>, which asks for the password <b>and</b> the 6-digit code from the text message.</div>`:""}
+${S.level>=2?`<pre class="code">Display name: "Flocker Support Team ✔"  (the tick is an emoji in the name)
+Handle: @flockr_help_desk_2291   created: <span class="y">3 days ago</span>
+Appeal page: real-time phishing kit: relays password <span class="r">and SMS code</span>
+  to the real login within seconds, then changes email + phone
+Account 2FA: <span class="y">SMS codes</span> · shared crew password · 4 admins</pre>`:""}`;
+
+const ACTS = [
+{ act:1, clock:"Fri 16:20", title:"The copyright strike", who:"Jordan + Tola", tab:"Festival account DMs",
+  text:()=>[
+   "Jordan, a 17-year-old volunteer, looks after Riverside Sound's Flocker account: 80,000 followers and the main way fans hear about tickets. This message pops up. Panicking, Jordan taps the button, types the password and the code from the text message. The page says \"Appeal received\".",
+   "Jordan, a student volunteer, runs the festival's Flocker account. After reading this message they tap the link and enter the password and the login code from a text. The page says \"Appeal received\", then the app logs them out.",
+   "16:19: the volunteer account manager submits credentials and an SMS one-time code to the page linked below. Thirty seconds later the session on their phone is terminated."],
+  ev:strikeDM,
+  q:["Jordan has a horrible feeling. What should they do?","What does Jordan do next?","Jordan asks you what to do. What's your advice?"],
+  choices:[
+   {t:"Tell Tola straight away, even though it's embarrassing", d:["Owning up fast is brave, and it helps","Message the festival manager now and screenshot the DM","Report immediately so the other admins can act before the attacker removes them"], fx:{safety:15,crew:5}, flag:"reported",
+    out:"Tola gets Jordan's message at 16:24. She's not happy, but she's glad to know. The DM and the fake page are saved as screenshots."},
+   {t:"Quietly try to change the password", d:["Fix it yourself and tell no one","Try to log back in and change the password","Attempt solo recovery without escalation"], fx:{safety:5}, flag:"quiet",
+    out:"The password has already been changed and the recovery email isn't the festival's any more. Jordan spends the evening trying alone."},
+   {t:"Ignore it: the page said the appeal worked", d:["It said 'appeal received', so it's fine","Assume the logout was a glitch","No action"], fx:{safety:-15}, flag:"ignored",
+    out:"Jordan goes out with friends. The person who now controls @RiversideSound gets to work."}],
+  dflt:2,
+  talk:["Why did the message say \"24 hours\"?","Jordan typed in a code from a text message. Why didn't that stop the scammer?","Why can SMS codes be phished in real time, and which kinds of 2-step login resist it?"] },
+
+{ act:2, clock:"Fri 22:40", title:"Locked out", who:"Tola + Jordan", tab:["Festival account","Account + recovery options","Account + audit trail"],
+  text:()=>{
+   const pre = S.f.reported ? "Tola has known since 16:24. " : S.f.quiet ? "Jordan finally tells Tola at 22:30, after six hours of trying alone. " : "Fans start tagging the festival in confused posts, and that's how Tola finds out. ";
+   return [pre+"The festival's account has a new profile picture and is posting about a \"crypto giveaway\".",
+           pre+"The account's email and phone number have been changed. It's now posting a fake giveaway to 80,000 followers.",
+           pre+"Recovery email, phone and password have all been changed, and the attacker is posting from the account."]; },
+  ev:()=>{
+   const post = `<div class="post bad"><div class="who"><span class="av" style="background:#e3008c">RS</span><b>Riverside Sound</b><span>@RiversideSound · 21:58</span></div><p>🎉 To celebrate 10 years we're giving back! Send any amount of crypto to the wallet below and we'll send DOUBLE back. Only for the next 2 hours!! 🎉</p><div class="meta">1,204 reposts</div></div>`;
+   const offer = `<div class="post"><div class="who"><span class="av">?</span><b>HackedAccountFixer</b><span>· DM to Tola</span></div><p>Saw ur account got hacked 😔 I work with Flocker and can get it back in 1 hr. £300 in gift cards, pay upfront.</p></div>`;
+   const audit = `<pre class="code">Flocker Business Manager (separate login: Tola + Jordan + 2 ex-volunteers)
+21:02  attacker removed admin: jordan.rs
+21:03  attacker removed admin: ex-volunteer accounts
+${S.f.reported?'<span class="g">Tola\'s admin role: still active (attacker hasn\'t reached it yet)</span>':'<span class="r">22:10  attacker removed admin: tola.adeyemi</span>'}
+Official hacked-account form: proof of ownership + ID, typical 12–24 h</pre>`;
+   return [post+offer, post+offer, post+offer+audit][S.level]; },
+  q:["How do you get the account back?","What's the fastest safe way back in?","Choose your recovery route."],
+  choices:[
+   {t:"Use Flocker's official hacked-account process", d:["Go through the proper help pages","Fill in the official recovery form and send proof you own it","Official recovery: ownership proof, ID verification, original email history"], fx:{safety:10,crew:5}, flag:"officialRecovery",
+    out:"It's slow and the form asks a lot of questions, but by 10am tomorrow the account is back in festival hands."},
+   {t:"Pay the \"recovery expert\" who messaged you", d:["They say they can fix it in an hour","Pay £300 in gift cards to the person offering help","Engage an unsolicited third-party recovery service"], fx:{cost:10,safety:-10}, flag:"paidRecovery",
+    out:"The gift card codes go. HackedAccountFixer blocks Tola. It was a second scam, aimed at people who'd just been scammed."},
+   {t:"Wait for Flocker to notice and fix it", d:["Someone at Flocker will spot it","Report the posts and wait","Passive: rely on platform detection"], fx:{safety:-10}, flag:"waited",
+    out:"Flocker removes the giveaway post at 3am. The attacker posts another one at 3:05."},
+   {t:"Use Tola's admin access to kick the scammer out now", d:["Tola still has a key. Use it, fast","Log in through the business manager and remove the attacker","Use the surviving Business Manager admin to revoke sessions and reset credentials"], fx:{safety:25,trust:10}, flag:"quickBack",
+    lock:()=> S.f.reported ? null : "Locked: by the time anyone knew, the scammer had removed Tola as an admin too",
+    unlock:"Unlocked: Jordan reported it within minutes in Act 1",
+    out:"Tola gets in through the business manager, logs every device out and resets everything. The account is back by 23:00. But the scammer has already downloaded every private message."}],
+  dflt:2,
+  talk:["Why would a scammer target someone who has just been scammed?","Why did it matter that Jordan told Tola so quickly?","What does a 'separate admin layer' give you, and why should ex-volunteers lose access?"] },
+
+{ act:3, clock:"Sat 10:00", title:"Fake tickets", who:"Comms crew + Tola", tab:["What fans are seeing","What fans are seeing","Fan reports + scam pattern"],
+  text:()=>{
+   const x = backIn() ? " You have the main account back, but copycat accounts have popped up." : " The real account is still in the scammer's hands.";
+   return ["Fans are seeing posts offering the last tickets at half price."+x,
+           "Fake ticket posts are spreading, and fans are asking whether they're real."+x,
+           "A ticket-fraud campaign is targeting the fan base."+x]; },
+  ev:()=>{
+   const src = backIn() ? `<b>Riverside Sound Tickets</b><span>@RiversideSound_Tix · new account</span>` : `<b>Riverside Sound</b><span>@RiversideSound · hijacked</span>`;
+   const fake = `<div class="post bad"><div class="who"><span class="av" style="background:#e3008c">RS</span>${src}</div><p>LAST 200 weekend tickets, HALF PRICE 🎟 £35! Box office is down so pay by bank transfer and DM us your email for the e-ticket.</p><div class="meta">Shared 2,900 times</div></div>`;
+   const fans = `<div class="chat" style="margin-top:10px"><p><b>Fan, 15</b>is this real?? my mum said she'd pay if it's legit</p><p><b>Parent</b>I've transferred £70 for two. When do the tickets arrive?</p></div>`;
+   const tech = `<pre class="code">Real ticket sales: website checkout only (card, with buyer protection)
+Scam asks for: <span class="r">bank transfer</span> (hard to reverse) + email address
+Receiving accounts: 3 different names  <span class="y">(money mule accounts)</span>
+E-tickets sent: copies of one real QR code, screenshotted from a fan's post</pre>`;
+   return [fake+fans, fake+fans, fake+fans+tech][S.level]; },
+  q:["Fans are falling for fake tickets. What does the crew do?","How do you stop the fake ticket scam?","Choose your response to the ticket fraud."],
+  choices:[
+   {t:"Warn fans on every other channel you have", d:["Use the website, email and other apps to warn fans","Banner on the website, an email to every ticket buyer, posts on other apps, local radio","Out-of-band warning across all owned channels: only buy via the website, never by bank transfer"], fx:{safety:20,trust:5}, flag:"warnedFans",
+    out:"Hundreds of fans reply \"thank you, nearly fell for it\". The scam keeps going, but fewer people believe it."},
+   {t:"Report the fake posts and wait", d:["Tell Flocker and let them sort it","Report each post as a scam","Platform reporting only"], fx:{safety:5},
+    out:"Some posts come down. New ones go up. The reports are a tiny bit of help."},
+   {t:"Post that Jordan caused this, to show you've acted", d:["Tell fans who to blame","Name the volunteer who clicked the link","Publicly attribute the compromise to the staff member"], fx:{crew:-25,trust:-5}, flag:"blamedJordan",
+    out:"Jordan reads the comments and leaves the crew. The other volunteers get the message: never admit a mistake."},
+   {t:"Pin a warning on the real account and get the fakes removed", d:["You have the account back, so use it","Pin a scam warning and report the copycats as impersonation","Pinned advisory on the verified account; impersonation takedowns via the platform"], fx:{safety:25,trust:10}, flag:"pinned",
+    lock:()=> backIn() ? null : S.f.paidRecovery ? "Locked: the 'recovery expert' took the money and vanished in Act 2" : "Locked: you still don't have the account back",
+    unlock:"Unlocked: you got the account back in Act 2",
+    out:"The pinned post is seen 200,000 times. Flocker removes the copycat accounts within hours because the real one is reporting them."}],
+  dflt:1,
+  talk:["What's the clue that a ticket seller is a scammer?","Why do scammers ask for bank transfers instead of card payments?","What is a money mule, and why are young people often recruited to be one?"] },
+
+{ act:4, clock:"Sat 15:00", title:"Fans who paid", who:"Tola", tab:["Messages from fans","Messages + numbers","Messages + reporting routes"],
+  text:()=>["Sixty fans, many of them teenagers, sent money to the scammers. They're upset and asking what to do.",
+            "About 60 fans paid scammers £35 to £70 each. Some are under 18 and used a parent's bank app.",
+            "Roughly 60 victims, total losses around £3,000, mostly by bank transfer. Victims include minors."],
+  ev:()=>{
+   const msgs = `<div class="chat"><p><b>Fan, 16</b>I paid £35 from my savings. I feel so stupid. Please don't tell my parents.</p><p><b>Parent</b>My daughter paid these people. What are you going to do about it?</p></div>`;
+   const nums = `<table class="pkt" style="margin-top:10px"><thead><tr><th>How they paid</th><th>Fans</th><th>Can it be reversed?</th></tr></thead><tbody>
+<tr class="hot"><td>Bank transfer</td><td>51</td><td>Sometimes, if the bank is told quickly</td></tr><tr><td>Card</td><td>9</td><td>Usually, through the card company</td></tr></tbody></table>`;
+   const routes = `<pre class="code">UK: victims contact their bank first (reimbursement rules for
+  authorised push payment fraud), then report to <span class="g">Report Fraud</span>
+Scam posts/accounts: report to the platform
+Under-18s: tell a parent, carer or trusted adult
+${S.f.reported?'Evidence held: <span class="g">phishing DM, fake page, login alerts</span>':'Evidence held: <span class="r">almost none</span>'}</pre>`;
+   return [msgs, msgs+nums, msgs+nums+routes][S.level]; },
+  q:["What do you tell the fans who paid?","How do you help the fans who lost money?","Decide your victim support approach."],
+  choices:[
+   {t:"Tell them exactly how to get help, and that it's not their fault", d:["Be kind, and tell them what to do next","Contact your bank today, report it to Report Fraud, keep screenshots, tell a trusted adult","Clear victim guidance: bank first, Report Fraud, preserve evidence, safeguarding message for minors"], fx:{safety:15,trust:10}, flag:"guided",
+    out:"Most fans contact their bank the same day. Over the next fortnight, about half get their money back."},
+   {t:"Let every scammed fan in for free", d:["They paid someone, so let them in","Honour the fake tickets out of the festival's money","Absorb victims' losses as free entry"], fx:{trust:15,cost:20}, flag:"honoured",
+    out:"Fans are thrilled. Then the scammers start advertising \"tickets the festival has promised to honour\", and new fans fall for it."},
+   {t:"Say it's not the festival's problem", d:["They bought from a fake account. Not your fault","Reply that you can't help with third-party scams","Decline responsibility"], fx:{trust:-25}, flag:"notOurProblem",
+    out:"Screenshots of your reply spread fast. Parents are furious, and the local news picks it up."},
+   {t:"Put every fan's evidence into one police report, with your account records", d:["Gather the proof so the police can act","Collect fans' screenshots and payment details into one report, with Jordan's DM and the login alerts","Consolidated Report Fraud submission: victim evidence plus the phishing and account-takeover artefacts"], fx:{safety:15,trust:10}, flag:"police",
+    lock:()=> S.f.reported ? null : "Locked: nobody kept the phishing DM or login alerts in Act 1, so there's no evidence to link it all",
+    unlock:"Unlocked: Jordan saved the evidence in Act 1",
+    out:"The police link your report to three other festivals hit by the same gang. Banks freeze two of the receiving accounts."}],
+  dflt:2,
+  talk:["Why might a teenager not want to tell their parents they'd been scammed?","Why does it matter how quickly someone tells their bank?","How does joining up many small reports help the police more than each one on its own?"] },
+
+{ act:5, clock:"Sun 11:00", title:"The threat", who:"Tola + the headliner's agent", tab:["New message","New message + what's in the DMs","Message + data audit"],
+  enter(){ if(S.f.honoured){ S.m.safety = clamp(S.m.safety-10); S.event = "A new wave of fake posts claims \"the festival will honour these tickets\". Another 40 fans pay."; } },
+  text:()=>["The scammer sends a new message. They have the festival's private messages, and they want money.",
+            "An email arrives from the scammer. They downloaded the account's private messages and are threatening to post them.",
+            "Extortion attempt: the attacker exported the account's DM history during the takeover."],
+  ev:()=>{
+   const note = `<div class="ransom"><strong>WE HAVE YOUR DMs.</strong><br><br>Artist fees. Volunteer phone numbers. That argument with the headliner. Pay £2,000 in crypto by Tuesday or it all goes public.</div>`;
+   const what = `<table class="pkt" style="margin-top:10px"><thead><tr><th>In the messages</th><th>Risk</th></tr></thead><tbody>
+<tr class="hot"><td>Volunteers' phone numbers (some under 18)</td><td>Scam calls and texts</td></tr><tr><td>Artist fees</td><td>Embarrassing, not dangerous</td></tr><tr><td>Fans' questions and emails</td><td>Targeted scams</td></tr></tbody></table>`;
+   const tech = `<pre class="code">Wallet in demand:  bc1q...7f3k
+${S.f.police?'Wallet seen in: <span class="g">your Act 4 police report (the fake giveaway)</span>':'Wallet seen in: <span class="y">unknown</span>'}
+Personal data in DMs → likely a reportable breach to the ICO</pre>`;
+   return [note, note+what, note+what+tech][S.level]; },
+  q:["Should the festival pay?","Pay, ignore or refuse?","Make the call on the extortion demand."],
+  choices:[
+   {t:"Refuse, report it, and warn the people in those messages", d:["Don't pay, and protect the people affected","Refuse, report it, and tell volunteers and fans to watch out for scam calls","Refuse; report to police and the ICO; notify affected individuals"], fx:{trust:10,safety:10}, flag:"warnedPeople",
+    out:"The volunteers are grateful for the warning. Two of them get scam calls that week, and both hang up straight away."},
+   {t:"Pay to make it go away", d:["Just pay and be done","Pay the £2,000 and hope they delete it","Pay for a deletion promise"], fx:{cost:25,safety:-10}, flag:"paid",
+    out:"The money goes. A week later the scammer asks for more."},
+   {t:"Ignore it and tell nobody", d:["Don't reply, don't tell anyone","Pretend it never arrived","No response, no notification"], fx:{safety:-10}, flag:"silent",
+    out:"The scammer posts a few volunteer phone numbers online. The volunteers find out from strangers calling them."},
+   {t:"Give it to the police with your Act 4 report: it's the same wallet", d:["Connect the dots for the police","The wallet matches the fake giveaway, so add it to the report","Link the extortion wallet to the prior fraud report for attribution"], fx:{safety:15,trust:10}, flag:"linked",
+    lock:()=> S.f.police ? null : "Locked: there's no earlier police report from Act 4 to connect it to",
+    unlock:"Unlocked: your Act 4 police report already has the giveaway wallet",
+    out:"The match helps investigators trace the wallet. The threats stop when the gang realises the police are on to them."}],
+  dflt:2,
+  talk:["Is paying a blackmailer ever a good idea?","Whose private information was in those messages, and who should be told?","Why does a payment rarely make a threat go away for good?"] },
+
+{ act:6, clock:"Tue 18:00", title:"Lock it down", who:"Jordan + Tola", tab:["Account check","Account check","Account audit"],
+  enter(){ if(S.f.paidRecovery){ S.m.safety = clamp(S.m.safety-10); S.event = "The fake \"recovery expert\" used the details Tola sent them to try to get into the festival's email account too."; } },
+  text:()=>{
+   const who = S.f.blamedJordan ? "With Jordan gone, Tola works through the accounts alone." : "Jordan and Tola sit down to make sure this can't happen again.";
+   return [who+" They find some scary things.", who+" The account check isn't pretty.", who+" Access review findings below."]; },
+  ev:()=>{
+   const chk = `<ul class="check"><li>Password shared in the crew group chat <span class="no">yes ✘</span></li><li>2-step login <span class="mid">text message codes</span></li>
+<li>Admins who left the crew last year <span class="no">2 still active ✘</span></li><li>Connected app "FollowerBoost Pro" <span class="no">full access ✘</span></li></ul>`;
+   const tech = `<pre class="code">Same password used on: Flocker, festival email, ticketing admin
+FollowerBoost Pro scopes: <span class="r">post, read DMs, manage account</span>
+Passkey / authenticator app support: <span class="g">available, not enabled</span></pre>`;
+   return [chk, chk, chk+tech][S.level]; },
+  q:["How do you lock the accounts down?","What's the fix?","Choose your access control changes."],
+  choices:[
+   {t:"Everyone gets their own login, with an app or passkey for 2-step", d:["One person, one login, a proper second step","Separate logins, an authenticator app or passkey, remove old admins and unknown apps","Individual accounts, phishing-resistant MFA, least privilege, revoke stale access and third-party apps"], fx:{safety:20,crew:5}, flag:"lockedDown",
+    out:"It takes an evening. Every account now has named owners, a proper second step and no strangers."},
+   {t:"Change the shared password and post the new one in the group chat", d:["New password, same habits","Quick fix: share the new password like before","Credential rotation without changing practice"], fx:{safety:-5}, flag:"sharedAgain",
+    out:"Done in thirty seconds. Forty people now know the new password, including two who left the crew last year."},
+   {t:"Only Tola can post from now on", d:["One person in charge of everything","Lock everyone else out of the accounts","Single-admin model"], fx:{safety:10,crew:-15}, flag:"tolaOnly",
+    out:"It's safer, but Tola now has a festival to run and every post to write. The volunteers feel trusted with nothing."},
+   {t:"Jordan leads the clean-up, using what they learned the hard way", d:["The person who made the mistake helps fix it","Jordan runs the account check and teaches the crew","Remediation led by the compromised user, plus MFA and access review"], fx:{safety:20,crew:15}, flag:"jordanLeads",
+    lock:()=> S.f.blamedJordan ? "Locked: Jordan left the crew after being blamed in Act 3" : null,
+    unlock:"Unlocked: you stood by Jordan",
+    out:"Jordan explains to the crew exactly how the trick worked. Everyone sets up an authenticator app that evening, and the old admins and the FollowerBoost app are removed."}],
+  dflt:1,
+  talk:["Why is sharing one password with a big group risky?","Why should people who leave a team lose their access?","What makes a passkey or authenticator app harder to phish than a text message code?"] },
+
+{ act:7, clock:"Fri 12:00", title:"Gates open", who:"Gate team + Tola", tab:["Gate scanners","Gate scanners","Gate scanners + numbers"],
+  enter(){ if(S.f.sharedAgain){ S.m.trust = clamp(S.m.trust-15); S.m.safety = clamp(S.m.safety-5); S.event = "Last night someone posted \"FESTIVAL CANCELLED\" from the festival account. A former volunteer's hacked phone still had the group chat, and the new password in it."; } },
+  text:()=>["Festival day! Thousands of fans are queuing. Some of them have fake tickets and don't know it yet.",
+            "The gates open at noon. The scanners are rejecting a steady stream of fake e-tickets.",
+            "Gates open. Fraudulent tickets are presenting at entry and crowd pressure is building at gate B."],
+  ev:()=>{
+   const board = `<div class="led">Gate A scans ......... <span class="ok">4,210 valid</span><br>Gate B scans ......... <span class="ok">3,980 valid</span><br>Rejected (copied QR) ... <span class="bad">${S.f.honoured?"140":"96"}</span><br>Queue at Gate B ....... <span class="bad">40 min</span></div>`;
+   const tech = `<pre class="code">Site capacity: 9,000   Valid tickets sold: 8,700
+Rejected: duplicates of one real QR code (posted by a fan online)
+Crowd safety: overfilling the site is a <span class="r">safety</span> risk, not just a money one</pre>`;
+   return [board, board, board+tech][S.level]; },
+  q:["Fans with fake tickets are at the gate. What happens?","How does the gate team handle fake tickets?","Decide your entry policy for fraud victims."],
+  choices:[
+   {t:"Open a help desk: check names against the victim list, offer cheap tickets", d:["Be fair, but keep count","A help desk for scammed fans with a discounted ticket, up to the safe limit","Victim desk with verification against reports; discounted entry within capacity"], fx:{trust:10,cost:5},
+    out:"It's slow, but fans who were scammed feel treated fairly, and the site stays under its safe limit."},
+   {t:"Turn away anyone without a real ticket", d:["Rules are rules","No valid ticket, no entry","Strict entry policy"], fx:{trust:-10,safety:5},
+    out:"The gate is orderly, but some teenagers are left crying outside. A parent films it."},
+   {t:"Let everyone in to avoid trouble at the gate", d:["Wave them all through","Open the gates to clear the queue","Suspend ticket checks"], fx:{safety:-15,cost:10}, flag:"overcrowd",
+    out:"The queue disappears, and so does any idea of how many people are inside. By evening the main stage area is dangerously packed."},
+   {t:"Welcome scammed fans with free tickets donated by the headliner", d:["The band heard your story and wants to help","Neon Harbour donates 100 tickets after seeing how honest you've been","Artist-funded entry for verified victims, within capacity"], fx:{trust:20,crew:10}, flag:"headliner",
+    lock:()=> honestLine() ? null : "Locked: the headliner only stepped in because of honest, helpful choices in both Act 4 and Act 5",
+    unlock:"Unlocked: your honesty in Acts 4 and 5 won the headliner over",
+    out:"Neon Harbour announce it from the stage: \"This one's for everyone who got scammed. You're with us.\" The crowd goes wild."}],
+  dflt:1,
+  talk:["Was it fair to turn people away who'd been tricked?","Why is letting everyone in a safety problem, not just a money problem?","How do you balance kindness to victims with the risk of rewarding the scam?"] },
+
+{ act:8, clock:"Two weeks later", title:"Next year", who:"Tola (with the crew)", tab:["Proposals","Review findings","Incident timeline"],
+  text:()=>["The festival is over. Tola has £8,000 to make sure next year is different. There's only enough for one plan.",
+            "The review is done. £8,000 and three proposals.",
+            "Post-incident review complete. £8,000 budget. Choose the plan that addresses root cause."],
+  ev:()=>{
+   const pitch = `<div class="pitch"><div><b>Plan A: Basics and culture</b>Passkeys or authenticator apps on every account, a social media security checklist, and a \"report it, no blame\" rule.</div>
+<div><b>Plan B: Buy the blue tick</b>Pay for a verified badge so fans know it's the real account.</div>
+<div><b>Plan C: No more volunteers</b>Ban student volunteers from touching social media.</div></div>`;
+   const causes = [["Phishable text-message codes", true],["One password shared with the whole crew", true],["Old admins and apps never removed", true],["Report delayed", !S.f.reported],["Volunteer blamed in public", S.f.blamedJordan],["Fans not told how to buy safely", !S.f.warnedFans&&!S.f.pinned]].filter(x=>x[1]);
+   const find = `<table class="pkt" style="margin-top:10px"><thead><tr><th>Root cause found</th></tr></thead><tbody>${causes.map(c=>`<tr><td>${c[0]}</td></tr>`).join("")}</tbody></table>`;
+   const tl = S.path.map((p,k)=>`${ACTS[k].clock.padEnd(16)}${ACTS[k].choices[p.i].t}${p.to?" (timed out)":""}`).join("\n");
+   return [pitch, pitch+find, pitch+find+`<pre class="code">${esc(tl)}</pre>`][S.level]; },
+  q:["Which plan should Riverside Sound pay for?","Which proposal gets the money?","Which proposal addresses the root cause?"],
+  choices:[
+   {t:"Basics and culture: passkeys, a checklist, no-blame reporting", d:["Fix the habits, not just the account","Cheap fixes that tackle what really went wrong","Phishing-resistant MFA, access hygiene and a just culture: controls mapped to root cause"], fx:{safety:10,crew:10}, flag:"fixedRight",
+    out:"Not exciting, but every problem in the review now has a fix and a name next to it."},
+   {t:"Buy the blue tick", d:["A badge will make it safe","Pay for verification and nothing else","Brand verification without security change"], fx:{cost:10}, flag:"tick",
+    out:"The badge looks great. It would look just as great on a hijacked account."},
+   {t:"Ban volunteers from social media", d:["No students, no mistakes","Only paid staff run the accounts","Remove the human factor by excluding volunteers"], fx:{crew:-20}, flag:"banned",
+    out:"The volunteers feel blamed. The paid staff use the same shared password the volunteers did."},
+   {t:"Jordan's crew runs a scam-awareness campaign for fans, plus the basics", d:["Fans learn from the people who lived it","Plan A, plus a video series by the student crew on spotting fake tickets","Root-cause fixes plus peer-led awareness aimed at the fan base"], fx:{safety:15,crew:15,trust:5}, flag:"fixedRight", flag2:"campaign",
+    lock:()=> S.f.jordanLeads ? null : S.f.blamedJordan ? "Locked: Jordan left after being blamed in Act 3" : "Locked: Jordan didn't lead the clean-up in Act 6",
+    unlock:"Unlocked: Jordan led the clean-up in Act 6",
+    out:"The crew's \"Is that ticket real?\" videos get more views than the festival's line-up announcement."}],
+  dflt:1,
+  talk:["What's the one habit that would have stopped all of this?","Which plan fixes the cause and which only makes things look better?","How would you know if next year's crew is safer than this year's?"] }
+];
+
+const ENDS = {
+ control:{t:"Back in control", k:"Ending 1 of 3", d:"Riverside Sound got its account back, looked after the fans who were tricked, and came out with a crew that knows exactly how the scam works. Fans trust it more than before."},
+ hurt:{t:"Recovered, but fans got hurt", k:"Ending 2 of 3", d:"The festival went ahead and the account came back, but too many fans lost money or were let down along the way. Some won't be back next year."},
+ lost:{t:"Lost the crowd", k:"Ending 3 of 3", d:"Scammers ran rings round the festival for days. Fans lost money, volunteers were exposed, and Riverside Sound's name is now linked with the scam."}
+};
+const ENDING = m => (m.safety<35 || m.trust<30 || S.f.overcrowd&&m.safety<50) ? "lost" : (m.safety>=65 && m.trust>=60) ? "control" : "hurt";
+const DEB = ["Which choice felt hardest, and why?","Was there a moment you'd go back and change?","How did the way the team treated Jordan change the story?","Who was most to blame: Jordan, the festival, Flocker or the scammers?",
+ ["What one thing will you change about your own accounts after today?","What would you tell a friend who's just been scammed?","Which single control would have changed the outcome most, and at which act?"]];
+
+function epilogue(){
+ const f = S.f;
+ return [
+  ["Jordan", f.campaign ? "Fronts the crew's scam-awareness videos and has been asked to talk at three local schools." : f.jordanLeads ? "Now runs the crew's security checklist. Their training starts with \"I fell for it, here's how.\"" : f.blamedJordan ? "Left the crew and deleted their account. They've never told anyone what happened." : "Still volunteers, but quietly. Nobody ever really talked to them about what happened."],
+  ["Fans", f.guided||f.police ? "About half of those scammed got their money back through their banks. Most say they'd spot the trick now." : f.honoured ? "The first wave got in free. The second wave, who fell for scams 'the festival would honour', didn't." : f.notOurProblem ? "Lost their money, and felt the festival didn't care." : "Some got their money back, most didn't, and few were sure what to do."],
+  ["The festival", f.headliner ? "Neon Harbour's gesture went viral, and next year sold out in a day." : f.overcrowd ? "Was investigated by the council for letting the site get dangerously overcrowded." : f.sharedAgain ? "Spent the opening morning convincing fans it hadn't been cancelled." : "Went ahead, a little bruised, with a few more empty spaces than planned."],
+  ["Next year", f.fixedRight ? "A near-identical 'copyright strike' message arrived. Three volunteers reported it within minutes, and nobody clicked." : f.tick ? "A volunteer fell for a 'verify your badge' message. The blue tick was on the hijacked account within the hour." : "Another phishing message got through. The crew had nothing new to stop it."],
+  ["The scammers", f.linked ? "Two were traced through the crypto wallet and arrested, along with the mule accounts." : f.police ? "Lost two of their mule accounts to bank freezes." : f.paid ? "Came back a week later asking for more." : "Moved on to the next festival."]
+ ];
+}
+
+const KEY = CFG.key, NAMES = CFG.names, ACTN = ACTS.length, INV = CFG.inverse || [];
+const fresh = () => ({team:pick.team||CFG.defaultTeam||"Response Team", level:pick.level, timer:pick.timer, show:false, m:{...CFG.start}, f:{}, path:[], hist:[], i:0, phase:"scene", entered:false, event:"", last:null});
+const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} };
+const load = () => { try{ const s = JSON.parse(localStorage.getItem(KEY)||"null"); return s && s.m && s.path ? s : null; }catch(e){ return null; } };
+const wipe = () => { try{ localStorage.removeItem(KEY); }catch(e){} };
+const goodOf = (k, v) => INV.includes(k) ? 100-v : v;
+
+/* ---------- welcome ---------- */
+function welcome(){
+ stopT();
+ $("app").classList.add("hidden"); $("welcome").classList.remove("hidden");
+ const saved = load();
+ const seg = (k, opts) => `<div class="seg" role="group">${opts.map(o=>`<button data-k="${k}" data-v="${o.v}" aria-pressed="${pick[k]===o.v}">${o.t}${o.s?`<small>${o.s}</small>`:""}</button>`).join("")}</div>`;
+ $("welcome").innerHTML = `<div class="card welcome-card">
+<nav class="welcome-nav"><a class="back" href="index.html">&larr; All CyberQuest quests</a><a class="back" href="../CyberLearn/safety.html#when-something-goes-wrong" target="_blank" rel="noopener">${CFG.learnLabel} &#8599;</a></nav>
+<pre class="ascii mono">  ____      _               ___                   _
+ / ___|   _| |__   ___ _ __ / _ \\ _   _  ___  ___| |_
+| |  | | | | '_ \\ / _ \\ '__| | | | | | |/ _ \\/ __| __|
+| |__| |_| | |_) |  __/ |  | |_| | |_| |  __/\\__ \\ |_
+ \\____\\__, |_.__/ \\___|_|   \\__\\_\\\\__,_|\\___||___/\\__|
+      |___/                                            </pre>
+<div class="subtitle">${CFG.subtitle}</div>
+<h1>${CFG.hello}</h1>
+<p class="lead">${CFG.lead}</p>
+<ul class="rules">${CFG.rules.map(r=>`<li>${r}</li>`).join("\n")}</ul>
+<div class="ethics"><b>&#9878;&#65039; Rules of engagement:</b> ${CFG.ethics}</div>
+<label class="optlbl" for="teamname">Team name</label>
+<input id="teamname" type="text" maxlength="30" placeholder="e.g. Null Pointers" autocomplete="off" value="${esc(pick.team)}">
+<span class="optlbl">Who's playing?</span>${seg("level",[0,1,2].map(v=>({v,t:LV[v],s:LVS[v]})))}
+<span class="optlbl">Decision timer</span>${seg("timer",[{v:0,t:"Off"},{v:90,t:"90 seconds"},{v:45,t:"45 seconds"}])}
+<p class="row" style="margin:20px 0 0"><button class="btn" id="startbtn">&#9654; ${CFG.startLabel}</button>${saved?`<button class="btn sec" id="resume">Resume ${esc(saved.team)}: Act ${Math.min(saved.i+1,ACTN)}</button>`:""}</p>
+<p class="lead" style="margin:12px 0 0;font-size:13px">Progress saves in this browser. Keys 1–4 pick a choice, Enter continues.</p></div>`;
+ $("teamname").oninput = e => { pick.team = e.target.value.trim(); };
+ $("welcome").querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{ const k=b.dataset.k, v=b.dataset.v; pick[k] = k==="show" ? v==="true" : Number(v); welcome(); });
+ $("startbtn").onclick = () => { S = fresh(); openApp(); };
+ if(saved) $("resume").onclick = () => { S = saved; openApp(); };
+}
+
+/* ---------- app shell ---------- */
+function openApp(){
+ S.show = false;
+ $("welcome").classList.add("hidden"); $("app").classList.remove("hidden");
+ $("hTeam").textContent = S.team; $("hLevel").textContent = LV[S.level];
+ renderBrief(); tab("story"); route();
+}
+function tab(name){
+ document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.tab===name));
+ ["story","meters","brief"].forEach(t=>$("tab-"+t).classList.toggle("hidden", t!==name));
+ if(name==="meters") renderMeters();
+}
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+function hud(){
+ const a = ACTS[Math.min(S.i, ACTN-1)];
+ $("hAct").textContent = S.phase==="end" ? "done" : `${a.act}/${ACTN}`;
+ $("hClock").textContent = S.phase==="end" ? "Debrief" : a.clock;
+ $("hBar").style.width = ((S.path.length)/ACTN*100)+"%";
+}
+function route(){ hud(); save(); if(S.phase==="end") end(); else if(S.phase==="result") result(); else scene(); }
+const stopT = () => { if(tick){ clearInterval(tick); tick=null; } $("timerBox").classList.add("hidden"); };
+
+const meterHTML = () => `<div class="meters">${Object.keys(NAMES).map(k=>{const v=S.m[k], good=goodOf(k,v), c=good>=60?"var(--green)":good>=35?"var(--amber)":"var(--red)";return `<div class="meter"><span>${NAMES[k]}</span><div class="t"><i style="width:${v}%;background:${c}"></i></div><output>${v}</output></div>`}).join("")}</div>`;
+function renderMeters(){
+ $("tab-meters").innerHTML = (S.show || S.phase==="end") ? `<div class="card" style="max-width:640px"><h2>&#128202; Meters</h2><p class="lead">${CFG.meterNote}</p>${meterHTML()}</div>`
+  : `<div class="card" style="max-width:640px"><h2>&#128202; Meters</h2><p class="lead">The meters are hidden until the end, like real life: you rarely know how well you're doing during an incident.</p></div>`;
+}
+
+/* ---------- scene ---------- */
+function scene(){
+ stopT(); window.scrollTo(0,0);
+ const a = ACTS[S.i];
+ if(!S.entered){ S.entered = true; S.event = ""; a.enter && a.enter(); save(); }
+ $("tab-story").innerHTML = `<div class="scene">
+ <div class="story card"><div><span class="tag acc">Act ${a.act} of ${ACTN}</span><span class="tag">${a.clock}</span><span class="tag cy">Decides: ${a.who}</span></div>
+  <h2>${a.title}</h2>${S.event?`<p class="event"><b>Meanwhile…</b> ${S.event}</p>`:""}<p>${L(a.text())}</p></div>
+ <div class="ev card"><div class="evh"><span>Evidence ${a.act}A · ${L(a.tab)}</span><span>Case ${CFG.caseNo}</span></div>${L(a.ev())}</div>
+ <div class="choose"><p class="q">${L(a.q)}</p><div class="choices">${a.choices.map((c,i)=>{const lk=lockOf(c);return lk?`<button class="ch locked" data-i="${i}" disabled aria-disabled="true"><span class="k">&#128274;</span><span><span class="t">${c.t}</span><span class="why">${lk}</span></span></button>`:`<button class="ch" data-i="${i}"><span class="k">${i+1}</span><span>${c.unlock?`<span class="unl">&#128275; ${c.unlock}</span>`:""}<span class="t">${c.t}</span><span class="d">${L(c.d)}</span></span></button>`}).join("")}</div></div>
+ </div>`;
+ $("tab-story").querySelectorAll(".ch").forEach(b=>b.onclick=()=>choose(Number(b.dataset.i), false));
+ if(S.timer){
+  let left = S.timer; const box = $("timerBox"), out = $("hTimer"); box.classList.remove("hidden","warn","crit");
+  const show = () => { out.textContent = Math.floor(left/60)+":"+String(left%60).padStart(2,"0"); box.classList.toggle("warn", left<=S.timer/3 && left>10); box.classList.toggle("crit", left<=10); };
+  show();
+  tick = setInterval(()=>{ left--; show(); if(left<=0){ stopT(); choose(a.dflt, true); } }, 1000);
+ }
+}
+
+function choose(i, to){
+ stopT();
+ const a = ACTS[S.i], c = a.choices[i];
+ if(!c || lockOf(c)) return;
+ S.hist.push(JSON.stringify({m:S.m,f:S.f,path:S.path,i:S.i,event:S.event}));
+ const before = {...S.m};
+ let fx = {...(c.fx||{})}, extra = "";
+ if(typeof ADJUST==="function") [fx, extra] = ADJUST(c, fx);
+ for(const k in fx) S.m[k] = clamp(S.m[k]+fx[k]);
+ if(c.flag) S.f[c.flag] = true;
+ if(c.flag2) S.f[c.flag2] = true;
+ S.path.push({i, to});
+ S.last = {before, extra};
+ S.phase = "result"; route();
+}
+
+function result(){
+ window.scrollTo(0,0);
+ const a = ACTS[S.i], p = S.path[S.i], c = a.choices[p.i], {before, extra} = S.last;
+ const d = Object.keys(NAMES).filter(k=>S.m[k]!==before[k]).map(k=>{const up=S.m[k]>before[k], good=INV.includes(k)?!up:up;return `<span class="dl ${good?"up":"dn"}">${NAMES[k]} ${up?"▲":"▼"}</span>`}).join("");
+ const last = S.i===ACTN-1;
+ $("tab-story").innerHTML = `<div class="res card">
+ <div><span class="tag acc">Act ${a.act} of ${ACTN}</span><span class="tag">${a.clock}</span></div>
+ ${p.to?`<p class="event"><b>Time ran out.</b> The team froze, and doing nothing was a decision too.</p>`:""}
+ <h2>${c.t}</h2><p>${c.out}${c.out&&extra?" ":""}${extra}</p>
+ <div class="deltas">${d||'<span class="dl up">No visible change</span>'}</div>
+ ${S.show?`<div style="margin-top:14px">${meterHTML()}</div>`:""}
+ <div class="talk"><b>Talk about it</b>${L(a.talk)}</div>
+ <div class="row"><button class="btn" id="next">${last?"&#127937; See how it ended":"Next: Act "+(a.act+1)+" &rarr;"}</button><button class="btn sec" id="undo">&#8630; Undo this choice</button></div></div>`;
+ $("next").onclick = () => { if(last){ S.phase="end"; } else { S.i++; S.entered=false; S.phase="scene"; } route(); };
+ $("undo").onclick = () => { const h = JSON.parse(S.hist.pop()); Object.assign(S, {m:h.m, f:h.f, path:h.path, i:h.i, event:h.event, phase:"scene", entered:true}); route(); };
+}
+
+/* ---------- ending ---------- */
+function end(){
+ stopT(); window.scrollTo(0,0);
+ const m = S.m;
+ const key = ENDING(m);
+ const e = ENDS[key];
+ const flow = ACTS.map((a,r)=>`<div class="lvl"><b>Act ${a.act}</b><div class="opts">${a.choices.map((c,i)=>{const p=S.path[r], on=p&&p.i===i, lk=!on&&lockOf(c);return `<div class="node${on?" on":""}${on&&p.to?" to":""}${lk?" lk":""}">${lk?"&#128274; ":""}${c.t}</div>`}).join("")}</div></div>`).join("");
+ $("tab-story").innerHTML = `<div class="card"><div class="subtitle" style="margin:0 0 6px">${e.k} · ${esc(S.team)}</div><h1 style="font-size:clamp(32px,5vw,48px)">${e.t}</h1><p class="lead" style="font-size:17px;max-width:62ch">${e.d}</p>
+ <h3 style="margin-top:18px">What happened next</h3><ul class="epi">${epilogue().map(x=>`<li><b>${x[0]}</b><span>${x[1]}</span></li>`).join("")}</ul></div>
+ <div class="endgrid"><div class="card"><h3>Your path</h3><div class="flow">${flow}</div></div>
+ <div style="display:grid;gap:16px;align-content:start"><div class="card"><h3>Final meters</h3>${meterHTML()}</div>
+ <div class="card"><h3>Debrief</h3><ol class="deb">${DEB.map(q=>`<li><span>${L(q)}</span></li>`).join("")}</ol></div></div></div>
+ <div class="row" style="margin:16px 0 40px"><button class="btn" id="again">&#8635; Play again</button><button class="btn sec" id="copy">Copy results for the host</button><button class="btn sec" id="menu">New team or level</button><span class="copied" id="copied"></span></div>`;
+ $("again").onclick = () => { const t=S.team; pick = {team:t, level:S.level, timer:S.timer, show:S.show}; S = fresh(); route(); };
+ $("menu").onclick = () => { wipe(); pick.team = S.team; S = null; welcome(); };
+ $("copy").onclick = async () => {
+  const txt = `CyberQuest: Takeover · ${S.team} · ${LV[S.level]}\nEnding: ${e.t}\n` + Object.keys(NAMES).map(k=>`${NAMES[k]}: ${S.m[k]}`).join(" · ") + "\n" + S.path.map((p,k)=>`Act ${k+1}: ${ACTS[k].choices[p.i].t}${p.to?" (timed out)":""}`).join("\n");
+  try{ await navigator.clipboard.writeText(txt); $("copied").textContent = "Copied ✔"; }catch(err){ $("copied").textContent = "Couldn't copy here: select the path above instead."; }
+ };
+}
+
+/* ---------- briefing ---------- */
+function renderBrief(){
+ $("tab-brief").innerHTML = `<div class="grid2">
+ <div class="card"><h2>&#127919; How to play</h2><ul class="rules"><li>Read the story and the evidence out loud.</li><li>Discuss for a minute or two. The person whose role <b>decides</b> has the final say, or the room votes.</li><li>Pick a choice (or press 1, 2 or 3).</li><li>Use the <b>Talk about it</b> question, then move on.</li><li>Some choices are <b>&#128274; locked</b> or <b>&#128275; unlocked</b> by what you did earlier. Locked ones stay on screen so you can see what you missed.</li><li>At the end, compare your path with the ones you didn't take.</li></ul></div>
+ <div class="card"><h2>&#129489;&#8205;&#128188; Roles</h2><table class="sum"><thead><tr><th>Role</th><th>Cares about</th></tr></thead><tbody>
+ ${CFG.roles.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</tbody></table></div>
+ <div class="card"><h2>&#9201; Session timing</h2><div class="pace">${CFG.pacing.map(r=>`<b>${r[0]}</b><span>${r[1]}</span>`).join("")}</div>
+ <p class="row" style="margin-top:16px"><button class="btn sec sm" id="restart">Restart this team</button><button class="btn sec sm" id="toWelcome">Back to start screen</button></p></div></div>`;
+ $("restart").onclick = () => { pick = {team:S.team, level:S.level, timer:S.timer, show:S.show}; S = fresh(); tab("story"); route(); };
+ $("toWelcome").onclick = () => { stopT(); save(); welcome(); };
+}
+
+document.addEventListener("keydown", e => {
+ if(!S || $("app").classList.contains("hidden") || (e.target.closest && e.target.closest("input,textarea"))) return;
+ const n = Number(e.key);
+ if(n>=1 && n<=4){ const b = document.querySelector(`#tab-story .ch[data-i="${n-1}"]`); if(b && !$("tab-story").classList.contains("hidden")){ e.preventDefault(); b.click(); } }
+ if(e.key==="Enter" && document.activeElement===document.body){ const nx = $("next"); if(nx){ e.preventDefault(); nx.click(); } }
+});
+
+welcome();
+}
+</script>
+</body>
+</html>

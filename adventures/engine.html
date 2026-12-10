@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="description" content="{{DESC}}">
+<style>
+/* Shared engine for CyberQuest team adventures (built from adventures/engine.html + adventures/<id>.js).
+   VOICE: CyberQuest house style, the incident-response story edition
+   IDEA: a SOC incident console: sticky status bar, case file panels, white mock-ups of real artefacts
+   PICTURE: the live scene: story panel, evidence mock-up, choice cards, decision timer in the top bar
+   COLOUR and TYPE: CyberQuest dark #0a0e14 with its two radial glows, one accent per adventure, system sans + mono labels
+   LAYOUT: CyberQuest welcome card, then header + tabs; story left, evidence right on wide screens, stacked on narrow */
+:root{--accent:#ff5d6c;--ink:#2b0006;--accent-line:#ff5d6c66;--accent-bg:#ff5d6c14;--glow:#4a162a44;--bg:#0a0e14;--panel:#111823;--panel2:#161f2e;--line:#243044;--text:#d6e2f0;--dim:#7e8ea6;--green:#39ff88;--cyan:#38d6ff;--amber:#ffc247;--red:#ff5d6c;
+--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;--sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.5}
+body{min-height:100vh;font-size:16px;overflow-x:clip;background-image:radial-gradient(circle at 15% -10%,#12304a55,transparent 45%),radial-gradient(circle at 100% 0,var(--glow),transparent 40%);background-attachment:fixed}
+code,pre,.mono{font-family:var(--mono)}
+a{color:var(--cyan)}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.hidden{display:none!important}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+h1,h2,h3{line-height:1.2;margin:0 0 10px;text-wrap:balance}
+h1{font-size:28px}h2{font-size:22px}h3{font-size:18px}
+.lead{color:var(--dim);margin:0 0 16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}
+.btn{background:var(--accent);color:var(--ink);border:0;padding:11px 18px;border-radius:8px;font-weight:700;min-height:44px}
+.btn:hover{filter:brightness(1.1)}
+.btn.sec{background:var(--panel2);color:var(--text);border:1px solid var(--line);font-weight:500}
+.btn.sm{padding:6px 11px;font-size:13px;min-height:34px}
+.tag{display:inline-block;font-family:var(--mono);font-size:12px;padding:2px 9px;border-radius:99px;border:1px solid var(--line);color:var(--dim);margin:0 6px 6px 0}
+.tag.acc{color:var(--accent);border-color:var(--accent-line)}.tag.cy{color:var(--cyan);border-color:#38d6ff55}
+.ethics{border-left:3px solid var(--amber);background:#ffc2470f;padding:10px 14px;border-radius:0 8px 8px 0;margin:14px 0;font-size:14px}
+.talk{border-left:3px solid var(--cyan);background:#38d6ff0d;padding:10px 14px;border-radius:0 8px 8px 0;margin:16px 0;font-size:15px}
+.talk b{font-family:var(--mono);font-size:12px;color:var(--cyan);letter-spacing:1px;text-transform:uppercase;display:block;margin-bottom:2px}
+/* welcome */
+#welcome{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 12px}
+.welcome-card{max-width:720px;width:100%}
+.ascii{color:var(--accent);font-size:12px;line-height:1.15;margin:0 0 14px;overflow:auto}
+.subtitle{font-family:var(--mono);color:var(--cyan);letter-spacing:3px;text-transform:uppercase;font-size:13px;margin:-6px 0 14px}
+ul.rules{padding-left:20px;color:var(--dim);margin:0 0 6px}ul.rules li{margin:4px 0}ul.rules b{color:var(--text)}
+.optlbl{display:block;color:var(--dim);font-size:14px;margin:16px 0 6px}
+input[type=text]{width:100%;background:#0b111a;border:1px solid var(--line);color:var(--text);padding:10px 12px;border-radius:8px;font-family:var(--mono);font-size:16px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 14px;min-height:44px;text-align:left;font-size:14px}
+.seg button small{display:block;color:var(--dim);font-family:var(--mono);font-size:11.5px}
+.seg button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:#fff}
+/* header */
+header.top{position:sticky;top:0;z-index:20;background:#0a0e14ee;backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topin{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;padding:10px 0}
+.logo{font-family:var(--mono);font-weight:700;color:var(--accent);letter-spacing:.5px}
+.logo span{color:var(--dim);font-weight:400}.logo small{color:var(--dim);font-weight:400;font-size:11px;letter-spacing:1px;margin-left:8px}
+.stat{font-family:var(--mono);font-size:14px;background:var(--panel);border:1px solid var(--line);padding:5px 10px;border-radius:8px;white-space:nowrap}
+.stat b{color:var(--cyan)}
+.stat.timer b{color:var(--green);font-size:16px}.stat.timer.warn b{color:var(--amber)}.stat.timer.crit b{color:var(--red);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.35}}
+.spacer{flex:1}
+a.logo{text-decoration:none}
+.back{font-family:var(--mono);font-size:13px;color:var(--dim);text-decoration:none;padding:5px 10px;border:1px solid var(--line);border-radius:8px;white-space:nowrap}
+.back:hover{color:var(--bg);background:var(--cyan);border-color:var(--cyan)}
+.welcome-nav{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.welcome-nav .back{white-space:normal}
+.bar{height:3px;background:var(--line)}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--cyan));transition:width .4s}
+nav.tabs{display:flex;gap:6px;padding:12px 0;flex-wrap:wrap}
+nav.tabs button{background:transparent;border:1px solid var(--line);color:var(--dim);padding:7px 14px;border-radius:8px;font-family:var(--mono);font-size:13px;min-height:36px}
+nav.tabs button.on{color:var(--bg);background:var(--accent);border-color:var(--accent);font-weight:700}
+nav.tabs button:hover:not(.on){color:var(--text);border-color:var(--dim)}
+/* scene */
+.scene{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"story ev" "choose ev";gap:16px;align-items:start;padding-bottom:40px}
+.story{grid-area:story}.ev{grid-area:ev;position:sticky;top:84px}.choose{grid-area:choose}
+.story h2{font-size:26px}
+.story p{margin:0 0 10px}
+.event{border-left:3px solid var(--amber);background:#ffc2470f;padding:10px 14px;border-radius:0 8px 8px 0;margin:10px 0 12px;font-size:15px}
+.event b{color:var(--amber)}
+.q{font-weight:700;font-size:19px;margin:0 0 12px}
+.choices{display:grid;gap:10px}
+.ch{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:start;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:left;transition:.15s;width:100%}
+.ch:hover{border-color:var(--accent);transform:translateY(-2px)}
+.ch .k{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);display:grid;place-items:center;font:700 14px var(--mono);color:var(--accent)}
+.ch .t{font-weight:700;display:block;margin-bottom:2px}
+.ch .d{color:var(--dim);font-size:14px}
+.ch.locked{cursor:not-allowed;border-style:dashed;background:transparent;opacity:.6}
+.ch.locked:hover{border-color:var(--line);transform:none}
+.ch.locked .k{color:var(--dim);font-size:13px}.ch.locked .t{color:var(--dim)}
+.ch .why{display:block;font:12.5px var(--mono);color:var(--dim)}
+.ch .unl{display:block;font:12px var(--mono);color:var(--green);margin-bottom:3px}
+.node.lk{opacity:.55}
+.evh{display:flex;justify-content:space-between;gap:8px;font-family:var(--mono);font-size:12px;color:var(--dim);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px}
+/* mock-ups */
+.email{border:1px solid #d0d7de;border-radius:10px;padding:14px;background:#fff;color:#1b1f23;font-size:14px}
+.email dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;margin:0 0 10px;font-size:13px}
+.email dt{color:#667}.email dd{margin:0;overflow-wrap:anywhere}
+.email .bd{border-top:1px solid #e3e6ea;padding-top:10px}
+.email .bd p{margin:0 0 8px}
+.fake{display:inline-block;background:#0969da;color:#fff;border-radius:6px;padding:7px 14px;margin:2px 0 8px;font-weight:600;font-size:13px}
+.hover{background:#fff8c5;border:1px dashed #bf8700;border-radius:6px;padding:7px 10px;font-size:12.5px;margin-top:8px;overflow-wrap:anywhere}
+pre.code{background:#0b111a;border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto;font-size:12.5px;margin:10px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;color:#cfe}
+pre.code .r{color:var(--red)}pre.code .y{color:var(--amber)}pre.code .g{color:var(--green)}
+.pkt{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12px;margin:10px 0 0}
+.pkt th,.pkt td{padding:5px 7px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.pkt th{color:var(--dim);font-weight:400}
+.pkt tr.hot td{color:#ffb3ba;background:#ff5d6c12}
+.sev{font-weight:700}.sev.h{color:var(--red)}.sev.m{color:var(--amber)}.sev.l{color:var(--green)}
+.chat{display:grid;gap:8px}
+.chat p{margin:0;background:#fff;color:#1b1f23;border-radius:12px;padding:8px 12px;font-size:14px}
+.chat p b{display:block;font-size:11.5px;color:#667}
+.chat p.them{background:#1c0b10;color:#ffd0d5;border:1px solid #5a1d28}.chat p.them b{color:#ff8a96}
+.ransom{background:#05080c;border:1px solid #5a1d28;border-radius:10px;padding:14px;font:13px/1.55 var(--mono);color:#ffd0d5}
+.ransom strong{color:var(--red)}
+.redact{background:#1b1f23;color:#1b1f23;border-radius:2px;padding:0 3px}
+.check{list-style:none;padding:0;margin:0;display:grid;gap:6px;font-family:var(--mono);font-size:13px}
+.check li{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;display:flex;justify-content:space-between;gap:10px}
+.check .ok{color:var(--green)}.check .no{color:var(--red)}.check .mid{color:var(--amber)}
+.pitch{display:grid;gap:8px}
+.pitch div{background:#fff;color:#1b1f23;border-radius:10px;padding:10px 12px;font-size:14px}
+.pitch b{display:block}
+/* extra mock-ups used by the newer adventures */
+.post{background:#fff;color:#1b1f23;border:1px solid #d0d7de;border-radius:12px;padding:12px 14px;font-size:14px;margin:0 0 8px}
+.post .who{display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:6px;flex-wrap:wrap}.post .who b{color:#1b1f23}.post .who span{color:#667}
+.post .av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 12px var(--sans);color:#fff;background:#6e40c9;flex:none}
+.post .meta{color:#667;font-size:12px;margin-top:6px}
+.post.bad{border-color:#cf222e;box-shadow:inset 3px 0 0 #cf222e}
+.post p{margin:0 0 6px}
+.sms{display:grid;gap:8px}.sms p{margin:0;background:#e9e9eb;color:#1b1f23;border-radius:16px;padding:9px 13px;font-size:14px;max-width:92%}
+.sms p small{display:block;color:#667;font-size:11.5px;margin-bottom:2px}
+.led{background:#050505;border:1px solid #333;border-radius:8px;padding:10px 12px;font:13px/1.6 var(--mono);color:#ffb000;text-transform:uppercase;letter-spacing:.5px}
+.led .bad{color:#ff5d6c}.led .ok{color:#39ff88}
+.memo{background:#fffdf5;color:#1b1f23;border:1px solid #e6dcb8;border-radius:8px;padding:12px 14px;font-size:14px}
+.memo h4{margin:0 0 6px;font-size:14px}.memo p{margin:0 0 8px}.memo ul{margin:0 0 8px;padding-left:18px}
+/* result */
+.res{max-width:780px;margin:0 auto 40px}
+.res h2{font-size:26px}
+.deltas{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.dl{font-family:var(--mono);font-size:13px;padding:4px 12px;border-radius:99px;border:1px solid;animation:pop .35s ease both}
+.dl.up{color:var(--green);border-color:#39ff8866;background:#39ff880d}.dl.dn{color:var(--red);border-color:#ff5d6c66;background:#ff5d6c0d}
+.dl:nth-child(2){animation-delay:.1s}.dl:nth-child(3){animation-delay:.2s}.dl:nth-child(4){animation-delay:.3s}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+/* meters */
+.meters{display:grid;gap:10px}
+.meter{display:grid;grid-template-columns:8.5em minmax(0,1fr) 2.6em;gap:10px;align-items:center;font-size:14px}
+.meter .t{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+.meter .t i{display:block;height:100%;border-radius:5px;transition:width .5s}
+.meter output{text-align:right;font:13px var(--mono);color:var(--dim)}
+/* ending */
+.endgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.flow{display:grid;gap:8px}
+.flow .lvl{display:grid;grid-template-columns:4.5em minmax(0,1fr);gap:10px;align-items:start}
+.flow .lvl b{font:12px var(--mono);color:var(--dim);padding-top:8px}
+.flow .opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.node{border:1px dashed var(--line);border-radius:8px;padding:6px 8px;font-size:12.5px;color:#56657c;line-height:1.35}
+.node.on{border:1px solid var(--accent);color:var(--text);background:var(--accent-bg)}
+.node.on::after{content:"your choice";display:block;font:11px var(--mono);color:var(--accent);margin-top:3px}
+.node.on.to::after{content:"time ran out"}
+.epi{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.epi li{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:10px;font-size:15px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.epi li b{font:12px var(--mono);color:var(--cyan);letter-spacing:1px;text-transform:uppercase;padding-top:3px}
+ol.deb{padding-left:1.3em;margin:0;color:var(--dim)}ol.deb li{margin-bottom:6px}ol.deb li span{color:var(--text)}
+/* briefing */
+table.sum{width:100%;border-collapse:collapse;font-size:14px}
+table.sum td,table.sum th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.sum th{color:var(--dim);font-family:var(--mono);font-size:12px;font-weight:400}
+.pace{display:grid;grid-template-columns:100px minmax(0,1fr);gap:6px 12px;font-size:14px}
+.pace b{font-family:var(--mono);color:var(--cyan)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;padding-bottom:40px}
+.copied{font:13px var(--mono);color:var(--green)}
+footer{color:var(--dim);font-size:12px;text-align:center;padding:10px 0 40px}
+@media(max-width:860px){.scene,.endgrid{grid-template-columns:minmax(0,1fr)}.scene{grid-template-areas:"story" "ev" "choose"}.ev{position:static}}
+@media(max-width:560px){.stat{font-size:12px;padding:4px 7px}h1{font-size:23px}.card{padding:16px}.flow .lvl{grid-template-columns:minmax(0,1fr)}.flow .opts{grid-template-columns:repeat(2,minmax(0,1fr))}.epi li{grid-template-columns:minmax(0,1fr);gap:2px}.meter{grid-template-columns:7.5em minmax(0,1fr) 2.4em}.logo small{display:none}}
+@media(prefers-reduced-motion:reduce){.dl{animation:none}.ch{transition:none}.stat.timer.crit b{animation:none}}
+{{VARS}}
+</style>
+</head>
+<body>
+
+<section id="welcome"><div class="card welcome-card"><p class="lead">{{LOADING}}</p></div></section>
+
+<div id="app" class="hidden">
+<header class="top"><div class="wrap"><div class="topin">
+  <div class="logo">CYBER<span>QUEST</span><small>{{LOGO}}</small></div>
+  <a class="back" href="index.html">&larr; CyberQuest</a>
+  <a class="back" href="{{LEARN}}" target="_blank" rel="noopener">&#128218; CyberLearn &#8599;</a>
+  <div class="stat">Team <b id="hTeam">–</b></div>
+  <div class="stat">Act <b id="hAct">1/{{ACTS}}</b></div>
+  <div class="stat">&#128339; <b id="hClock">{{CLOCK}}</b></div>
+  <div class="spacer"></div>
+  <div class="stat" id="hLevel">Secondary</div>
+  <div class="stat timer hidden" id="timerBox">&#9201; <b id="hTimer">0:60</b></div>
+</div></div><div class="bar"><i id="hBar"></i></div></header>
+<main class="wrap">
+  <nav class="tabs" id="tabs">
+    <button data-tab="story" class="on">&#127916; Story</button>
+    <button data-tab="meters" id="tabMeters">&#128202; Meters</button>
+    <button data-tab="brief">&#128203; Briefing</button>
+  </nav>
+  <section id="tab-story"></section>
+  <section id="tab-meters" class="hidden"></section>
+  <section id="tab-brief" class="hidden"></section>
+</main>
+<footer>{{FOOTER}}</footer>
+</div>
+
+<script>
+{
+const LV = ["Secondary","College","University"];
+const LVS = ["Ages 11–16","Ages 16–18","Technical detail"];
+let S = null, tick = null, pick = {team:"", level:0, timer:0, show:false};
+const $ = id => document.getElementById(id);
+const clamp = v => Math.max(0, Math.min(100, v));
+const L = x => Array.isArray(x) ? x[S.level] : x;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const took = (act, i) => !!S.path[act-1] && S.path[act-1].i === i;
+const lockOf = c => c.lock ? c.lock() : null;
+
+/* ---------- the adventure: CFG, ACTS, ENDS, ENDING(), DEB, epilogue(), optional ADJUST(c, fx) ---------- */
+{{DATA}}
+
+const KEY = CFG.key, NAMES = CFG.names, ACTN = ACTS.length, INV = CFG.inverse || [];
+const fresh = () => ({team:pick.team||CFG.defaultTeam||"Response Team", level:pick.level, timer:pick.timer, show:false, m:{...CFG.start}, f:{}, path:[], hist:[], i:0, phase:"scene", entered:false, event:"", last:null});
+const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} };
+const load = () => { try{ const s = JSON.parse(localStorage.getItem(KEY)||"null"); return s && s.m && s.path ? s : null; }catch(e){ return null; } };
+const wipe = () => { try{ localStorage.removeItem(KEY); }catch(e){} };
+const goodOf = (k, v) => INV.includes(k) ? 100-v : v;
+
+/* ---------- welcome ---------- */
+function welcome(){
+ stopT();
+ $("app").classList.add("hidden"); $("welcome").classList.remove("hidden");
+ const saved = load();
+ const seg = (k, opts) => `<div class="seg" role="group">${opts.map(o=>`<button data-k="${k}" data-v="${o.v}" aria-pressed="${pick[k]===o.v}">${o.t}${o.s?`<small>${o.s}</small>`:""}</button>`).join("")}</div>`;
+ $("welcome").innerHTML = `<div class="card welcome-card">
+<nav class="welcome-nav"><a class="back" href="index.html">&larr; All CyberQuest quests</a><a class="back" href="{{LEARN}}" target="_blank" rel="noopener">${CFG.learnLabel} &#8599;</a></nav>
+<pre class="ascii mono">  ____      _               ___                   _
+ / ___|   _| |__   ___ _ __ / _ \\ _   _  ___  ___| |_
+| |  | | | | '_ \\ / _ \\ '__| | | | | | |/ _ \\/ __| __|
+| |__| |_| | |_) |  __/ |  | |_| | |_| |  __/\\__ \\ |_
+ \\____\\__, |_.__/ \\___|_|   \\__\\_\\\\__,_|\\___||___/\\__|
+      |___/                                            </pre>
+<div class="subtitle">${CFG.subtitle}</div>
+<h1>${CFG.hello}</h1>
+<p class="lead">${CFG.lead}</p>
+<ul class="rules">${CFG.rules.map(r=>`<li>${r}</li>`).join("\n")}</ul>
+<div class="ethics"><b>&#9878;&#65039; Rules of engagement:</b> ${CFG.ethics}</div>
+<label class="optlbl" for="teamname">Team name</label>
+<input id="teamname" type="text" maxlength="30" placeholder="e.g. Null Pointers" autocomplete="off" value="${esc(pick.team)}">
+<span class="optlbl">Who's playing?</span>${seg("level",[0,1,2].map(v=>({v,t:LV[v],s:LVS[v]})))}
+<span class="optlbl">Decision timer</span>${seg("timer",[{v:0,t:"Off"},{v:90,t:"90 seconds"},{v:45,t:"45 seconds"}])}
+<p class="row" style="margin:20px 0 0"><button class="btn" id="startbtn">&#9654; ${CFG.startLabel}</button>${saved?`<button class="btn sec" id="resume">Resume ${esc(saved.team)}: Act ${Math.min(saved.i+1,ACTN)}</button>`:""}</p>
+<p class="lead" style="margin:12px 0 0;font-size:13px">Progress saves in this browser. Keys 1–4 pick a choice, Enter continues.</p></div>`;
+ $("teamname").oninput = e => { pick.team = e.target.value.trim(); };
+ $("welcome").querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{ const k=b.dataset.k, v=b.dataset.v; pick[k] = k==="show" ? v==="true" : Number(v); welcome(); });
+ $("startbtn").onclick = () => { S = fresh(); openApp(); };
+ if(saved) $("resume").onclick = () => { S = saved; openApp(); };
+}
+
+/* ---------- app shell ---------- */
+function openApp(){
+ S.show = false;
+ $("welcome").classList.add("hidden"); $("app").classList.remove("hidden");
+ $("hTeam").textContent = S.team; $("hLevel").textContent = LV[S.level];
+ renderBrief(); tab("story"); route();
+}
+function tab(name){
+ document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.tab===name));
+ ["story","meters","brief"].forEach(t=>$("tab-"+t).classList.toggle("hidden", t!==name));
+ if(name==="meters") renderMeters();
+}
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+function hud(){
+ const a = ACTS[Math.min(S.i, ACTN-1)];
+ $("hAct").textContent = S.phase==="end" ? "done" : `${a.act}/${ACTN}`;
+ $("hClock").textContent = S.phase==="end" ? "Debrief" : a.clock;
+ $("hBar").style.width = ((S.path.length)/ACTN*100)+"%";
+}
+function route(){ hud(); save(); if(S.phase==="end") end(); else if(S.phase==="result") result(); else scene(); }
+const stopT = () => { if(tick){ clearInterval(tick); tick=null; } $("timerBox").classList.add("hidden"); };
+
+const meterHTML = () => `<div class="meters">${Object.keys(NAMES).map(k=>{const v=S.m[k], good=goodOf(k,v), c=good>=60?"var(--green)":good>=35?"var(--amber)":"var(--red)";return `<div class="meter"><span>${NAMES[k]}</span><div class="t"><i style="width:${v}%;background:${c}"></i></div><output>${v}</output></div>`}).join("")}</div>`;
+function renderMeters(){
+ $("tab-meters").innerHTML = (S.show || S.phase==="end") ? `<div class="card" style="max-width:640px"><h2>&#128202; Meters</h2><p class="lead">${CFG.meterNote}</p>${meterHTML()}</div>`
+  : `<div class="card" style="max-width:640px"><h2>&#128202; Meters</h2><p class="lead">The meters are hidden until the end, like real life: you rarely know how well you're doing during an incident.</p></div>`;
+}
+
+/* ---------- scene ---------- */
+function scene(){
+ stopT(); window.scrollTo(0,0);
+ const a = ACTS[S.i];
+ if(!S.entered){ S.entered = true; S.event = ""; a.enter && a.enter(); save(); }
+ $("tab-story").innerHTML = `<div class="scene">
+ <div class="story card"><div><span class="tag acc">Act ${a.act} of ${ACTN}</span><span class="tag">${a.clock}</span><span class="tag cy">Decides: ${a.who}</span></div>
+  <h2>${a.title}</h2>${S.event?`<p class="event"><b>Meanwhile…</b> ${S.event}</p>`:""}<p>${L(a.text())}</p></div>
+ <div class="ev card"><div class="evh"><span>Evidence ${a.act}A · ${L(a.tab)}</span><span>Case ${CFG.caseNo}</span></div>${L(a.ev())}</div>
+ <div class="choose"><p class="q">${L(a.q)}</p><div class="choices">${a.choices.map((c,i)=>{const lk=lockOf(c);return lk?`<button class="ch locked" data-i="${i}" disabled aria-disabled="true"><span class="k">&#128274;</span><span><span class="t">${c.t}</span><span class="why">${lk}</span></span></button>`:`<button class="ch" data-i="${i}"><span class="k">${i+1}</span><span>${c.unlock?`<span class="unl">&#128275; ${c.unlock}</span>`:""}<span class="t">${c.t}</span><span class="d">${L(c.d)}</span></span></button>`}).join("")}</div></div>
+ </div>`;
+ $("tab-story").querySelectorAll(".ch").forEach(b=>b.onclick=()=>choose(Number(b.dataset.i), false));
+ if(S.timer){
+  let left = S.timer; const box = $("timerBox"), out = $("hTimer"); box.classList.remove("hidden","warn","crit");
+  const show = () => { out.textContent = Math.floor(left/60)+":"+String(left%60).padStart(2,"0"); box.classList.toggle("warn", left<=S.timer/3 && left>10); box.classList.toggle("crit", left<=10); };
+  show();
+  tick = setInterval(()=>{ left--; show(); if(left<=0){ stopT(); choose(a.dflt, true); } }, 1000);
+ }
+}
+
+function choose(i, to){
+ stopT();
+ const a = ACTS[S.i], c = a.choices[i];
+ if(!c || lockOf(c)) return;
+ S.hist.push(JSON.stringify({m:S.m,f:S.f,path:S.path,i:S.i,event:S.event}));
+ const before = {...S.m};
+ let fx = {...(c.fx||{})}, extra = "";
+ if(typeof ADJUST==="function") [fx, extra] = ADJUST(c, fx);
+ for(const k in fx) S.m[k] = clamp(S.m[k]+fx[k]);
+ if(c.flag) S.f[c.flag] = true;
+ if(c.flag2) S.f[c.flag2] = true;
+ S.path.push({i, to});
+ S.last = {before, extra};
+ S.phase = "result"; route();
+}
+
+function result(){
+ window.scrollTo(0,0);
+ const a = ACTS[S.i], p = S.path[S.i], c = a.choices[p.i], {before, extra} = S.last;
+ const d = Object.keys(NAMES).filter(k=>S.m[k]!==before[k]).map(k=>{const up=S.m[k]>before[k], good=INV.includes(k)?!up:up;return `<span class="dl ${good?"up":"dn"}">${NAMES[k]} ${up?"▲":"▼"}</span>`}).join("");
+ const last = S.i===ACTN-1;
+ $("tab-story").innerHTML = `<div class="res card">
+ <div><span class="tag acc">Act ${a.act} of ${ACTN}</span><span class="tag">${a.clock}</span></div>
+ ${p.to?`<p class="event"><b>Time ran out.</b> The team froze, and doing nothing was a decision too.</p>`:""}
+ <h2>${c.t}</h2><p>${c.out}${c.out&&extra?" ":""}${extra}</p>
+ <div class="deltas">${d||'<span class="dl up">No visible change</span>'}</div>
+ ${S.show?`<div style="margin-top:14px">${meterHTML()}</div>`:""}
+ <div class="talk"><b>Talk about it</b>${L(a.talk)}</div>
+ <div class="row"><button class="btn" id="next">${last?"&#127937; See how it ended":"Next: Act "+(a.act+1)+" &rarr;"}</button><button class="btn sec" id="undo">&#8630; Undo this choice</button></div></div>`;
+ $("next").onclick = () => { if(last){ S.phase="end"; } else { S.i++; S.entered=false; S.phase="scene"; } route(); };
+ $("undo").onclick = () => { const h = JSON.parse(S.hist.pop()); Object.assign(S, {m:h.m, f:h.f, path:h.path, i:h.i, event:h.event, phase:"scene", entered:true}); route(); };
+}
+
+/* ---------- ending ---------- */
+function end(){
+ stopT(); window.scrollTo(0,0);
+ const m = S.m;
+ const key = ENDING(m);
+ const e = ENDS[key];
+ const flow = ACTS.map((a,r)=>`<div class="lvl"><b>Act ${a.act}</b><div class="opts">${a.choices.map((c,i)=>{const p=S.path[r], on=p&&p.i===i, lk=!on&&lockOf(c);return `<div class="node${on?" on":""}${on&&p.to?" to":""}${lk?" lk":""}">${lk?"&#128274; ":""}${c.t}</div>`}).join("")}</div></div>`).join("");
+ $("tab-story").innerHTML = `<div class="card"><div class="subtitle" style="margin:0 0 6px">${e.k} · ${esc(S.team)}</div><h1 style="font-size:clamp(32px,5vw,48px)">${e.t}</h1><p class="lead" style="font-size:17px;max-width:62ch">${e.d}</p>
+ <h3 style="margin-top:18px">What happened next</h3><ul class="epi">${epilogue().map(x=>`<li><b>${x[0]}</b><span>${x[1]}</span></li>`).join("")}</ul></div>
+ <div class="endgrid"><div class="card"><h3>Your path</h3><div class="flow">${flow}</div></div>
+ <div style="display:grid;gap:16px;align-content:start"><div class="card"><h3>Final meters</h3>${meterHTML()}</div>
+ <div class="card"><h3>Debrief</h3><ol class="deb">${DEB.map(q=>`<li><span>${L(q)}</span></li>`).join("")}</ol></div></div></div>
+ <div class="row" style="margin:16px 0 40px"><button class="btn" id="again">&#8635; Play again</button><button class="btn sec" id="copy">Copy results for the host</button><button class="btn sec" id="menu">New team or level</button><span class="copied" id="copied"></span></div>`;
+ $("again").onclick = () => { const t=S.team; pick = {team:t, level:S.level, timer:S.timer, show:S.show}; S = fresh(); route(); };
+ $("menu").onclick = () => { wipe(); pick.team = S.team; S = null; welcome(); };
+ $("copy").onclick = async () => {
+  const txt = `CyberQuest: {{NAME}} · ${S.team} · ${LV[S.level]}\nEnding: ${e.t}\n` + Object.keys(NAMES).map(k=>`${NAMES[k]}: ${S.m[k]}`).join(" · ") + "\n" + S.path.map((p,k)=>`Act ${k+1}: ${ACTS[k].choices[p.i].t}${p.to?" (timed out)":""}`).join("\n");
+  try{ await navigator.clipboard.writeText(txt); $("copied").textContent = "Copied ✔"; }catch(err){ $("copied").textContent = "Couldn't copy here: select the path above instead."; }
+ };
+}
+
+/* ---------- briefing ---------- */
+function renderBrief(){
+ $("tab-brief").innerHTML = `<div class="grid2">
+ <div class="card"><h2>&#127919; How to play</h2><ul class="rules"><li>Read the story and the evidence out loud.</li><li>Discuss for a minute or two. The person whose role <b>decides</b> has the final say, or the room votes.</li><li>Pick a choice (or press 1, 2 or 3).</li><li>Use the <b>Talk about it</b> question, then move on.</li><li>Some choices are <b>&#128274; locked</b> or <b>&#128275; unlocked</b> by what you did earlier. Locked ones stay on screen so you can see what you missed.</li><li>At the end, compare your path with the ones you didn't take.</li></ul></div>
+ <div class="card"><h2>&#129489;&#8205;&#128188; Roles</h2><table class="sum"><thead><tr><th>Role</th><th>Cares about</th></tr></thead><tbody>
+ ${CFG.roles.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</tbody></table></div>
+ <div class="card"><h2>&#9201; Session timing</h2><div class="pace">${CFG.pacing.map(r=>`<b>${r[0]}</b><span>${r[1]}</span>`).join("")}</div>
+ <p class="row" style="margin-top:16px"><button class="btn sec sm" id="restart">Restart this team</button><button class="btn sec sm" id="toWelcome">Back to start screen</button></p></div></div>`;
+ $("restart").onclick = () => { pick = {team:S.team, level:S.level, timer:S.timer, show:S.show}; S = fresh(); tab("story"); route(); };
+ $("toWelcome").onclick = () => { stopT(); save(); welcome(); };
+}
+
+document.addEventListener("keydown", e => {
+ if(!S || $("app").classList.contains("hidden") || (e.target.closest && e.target.closest("input,textarea"))) return;
+ const n = Number(e.key);
+ if(n>=1 && n<=4){ const b = document.querySelector(`#tab-story .ch[data-i="${n-1}"]`); if(b && !$("tab-story").classList.contains("hidden")){ e.preventDefault(); b.click(); } }
+ if(e.key==="Enter" && document.activeElement===document.body){ const nx = $("next"); if(nx){ e.preventDefault(); nx.click(); } }
+});
+
+welcome();
+}
+</script>
+</body>
+</html>

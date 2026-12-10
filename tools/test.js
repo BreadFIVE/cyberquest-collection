@@ -7,6 +7,9 @@ let ok_report;
 const {chromium}=require('playwright');const path=require('path'),fs=require('fs');
 const H=require('./helpers');
 const only=process.argv.slice(2);
+const ADV=JSON.parse(fs.readFileSync(path.join(__dirname,'../adventures/adventures.json'),'utf8'));
+/* evaluate an adventure's story file outside the page to read its acts, endings and default (timed-out) choices */
+const story=id=>new Function('S',fs.readFileSync(path.join(__dirname,'../adventures/'+id+'.js'),'utf8')+'\n;return {ACTS,ENDS};')(null);
 (async()=>{
   const browser=await chromium.launch();let fail=0;
   const files=fs.readdirSync(path.join(__dirname,'../quests')).filter(f=>f.endsWith('.js')&&!f.endsWith('.widgets.js')).sort();
@@ -17,7 +20,7 @@ const only=process.argv.slice(2);
     await page.goto('file://'+path.resolve(__dirname,'../docs/cyberquest-'+q.id+'.html'));
     await page.fill('#teamname','TestTeam');await page.click('#startbtn');
     const total=q.challenges.reduce((a,c)=>a+c.pts,0);let bad=0;
-    for(const h of ['index.html','cyberquest-lockdown.html','../CyberLearn/'])if(!(await page.$(`.sitebar nav a[href="${h}"]`))){console.log('  ✗ site bar has no link to',h);bad++}
+    for(const h of ['index.html',...ADV.map(a=>`cyberquest-${a.id}.html`),'../CyberLearn/'])if(!(await page.$(`.sitebar nav a[href="${h}"]`))){console.log('  ✗ site bar has no link to',h);bad++}
     if(!(await page.$('a.back[href="index.html"]'))){console.log('  ✗ no link back to the CyberQuest landing page');bad++}
     const learn='../CyberLearn/'+(q.learn||q.id+'.html');
     if(!(await page.$(`a.back[href="${learn}"]`))){console.log('  ✗ no link to the CyberLearn lesson',learn);bad++}
@@ -44,30 +47,63 @@ const only=process.argv.slice(2);
     if(errs.length){console.log('  ✗ browser errors:\n   '+errs.join('\n   '));bad++}
     console.log((bad?'FAIL':'PASS')+'  '+q.id+'  ('+q.challenges.length+' challenges, '+total+' pts)');fail+=bad;await page.close();
   }
-  /* team adventures (adventures/<id>.html, copied into docs/ by build.js) */
-  if(!only.length||only.includes('lockdown')){
-    const page=await browser.newPage();const errs=[];let bad=0;const no=m=>{console.log('  ✗ '+m);bad++};
+  /* team adventures (adventures/engine.html + adventures/<id>.js, built into docs/ by build.js) */
+  const idx=fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8');
+  for(const a of ADV){
+    if(only.length&&!only.includes(a.id))continue;
+    const ctx=await browser.newContext(),page=await ctx.newPage();const errs=[];let bad=0;const no=m=>{console.log('  ✗ '+m);bad++};   // own context: file:// pages otherwise share localStorage
     page.on('pageerror',e=>errs.push('pageerror: '+e.message));page.on('console',m=>{if(m.type()==='error')errs.push('console: '+m.text())});
-    await page.goto('file://'+path.resolve(__dirname,'../docs/cyberquest-lockdown.html'));
-    if(await page.title()!=='CyberQuest: Lockdown')no('unexpected page title');
+    const {ACTS,ENDS}=story(a.id);
+    ACTS.forEach((x,k)=>{if(x.act!==k+1)no(`act ${k+1} is numbered ${x.act}`);if(!x.choices[x.dflt])no(`act ${x.act}: no default choice`);else if(x.choices[x.dflt].lock)no(`act ${x.act}: the timed-out default choice can be locked`)});
+    await page.goto('file://'+path.resolve(__dirname,'../docs/cyberquest-'+a.id+'.html'));
+    await page.evaluate(()=>localStorage.clear());await page.reload();
+    if(await page.title()!=='CyberQuest: '+a.name)no('unexpected page title');
     if(!(await page.$('a.back[href="index.html"]')))no('no link back to the CyberQuest landing page');
-    if(!(await page.$('a[href="../CyberLearn/blueteam.html#incident-response"]')))no('no link to the CyberLearn incident response lesson');
+    if(!(await page.$(`a.back[href="${a.learn}"]`)))no('no link to the CyberLearn lesson '+a.learn);
+    const learnDocs=path.resolve(__dirname,'../../CyberLearn/docs');   // checked when CyberLearn is cloned next to this repo
+    if(fs.existsSync(learnDocs)){const [f,anchor]=a.learn.slice('../CyberLearn/'.length).split('#');const lp=path.join(learnDocs,f);
+      if(!fs.existsSync(lp))no('CyberLearn has no page '+f);else if(anchor&&!fs.readFileSync(lp,'utf8').includes(`id="${anchor}"`))no(`CyberLearn ${f} has no section #${anchor}`)}
     await page.fill('#teamname','TestTeam');await page.click('#startbtn');
     let acts=0;
     for(let n=0;n<20&&!(await page.$('#again'));n++){
       await page.click('#tab-story .ch:not([disabled])');acts++;
       await page.click('#next');
     }
-    if(acts!==7)no('expected 7 acts before the ending, played '+acts);
+    if(acts!==ACTS.length)no(`expected ${ACTS.length} acts before the ending, played ${acts}`);
     if(!(await page.$('#again')))no('never reached an ending');
     await page.reload();
     if(!(await page.textContent('#welcome')).includes('Resume TestTeam'))no('progress was not saved');
-    const idx=fs.readFileSync(path.join(__dirname,'../docs/index.html'),'utf8');
-    for(const f of ['index.html','CyberQuest.html','cyberquest-lockdown.html']){const h=fs.readFileSync(path.join(__dirname,'../docs/',f),'utf8');if((h.match(/class="sitebar"/g)||[]).length!==1)no(f+' should have exactly one site bar')}
-    if(!(await page.$('.sitebar nav a.on[href="cyberquest-lockdown.html"]')))no('Lockdown is not highlighted in the site bar');
-    if(!idx.includes('href="cyberquest-lockdown.html"'))no('landing page does not link to Lockdown');
+    await page.click('#resume');
+    /* random playthroughs at every level: every choice must be reachable, and every ending */
+    const ex=await page.evaluate(n=>{
+      const q=s=>document.querySelector(s), seen={}, ends={}; let r=7, stuck=0;
+      const rnd=k=>{r=(r*1103515245+12345)%2147483648;return Math.floor(r/2147483648*k)};
+      for(let lv=0;lv<3;lv++){
+        q('#menu').click(); q(`.seg button[data-k="level"][data-v="${lv}"]`).click(); q('#startbtn').click();
+        for(let run=0;run<n;run++){
+          for(let step=0;step<60&&!q('#again');step++){
+            const act=q('#hAct').textContent, ch=[...document.querySelectorAll('#tab-story .ch:not([disabled])')];
+            if(ch.length){ch.forEach(b=>seen[act.split('/')[0]+':'+b.dataset.i]=1);ch[rnd(ch.length)].click();continue}
+            if(q('#undo')&&rnd(8)===0)q('#undo').click();else if(q('#next'))q('#next').click();else{stuck++;break}
+          }
+          if(!q('#again')){stuck++;break}
+          ends[q('#tab-story h1').textContent]=1;
+          if(run<n-1)q('#again').click();
+        }
+      }
+      return {seen:Object.keys(seen),ends:Object.keys(ends),stuck};
+    },40);
+    if(ex.stuck)no('a random playthrough got stuck');
+    ACTS.forEach(x=>x.choices.forEach((c,i)=>{if(!ex.seen.includes(x.act+':'+i))no(`act ${x.act} choice "${c.t}" was never available in 120 random playthroughs`)}));
+    for(const k in ENDS)if(!ex.ends.includes(ENDS[k].t))no(`ending "${ENDS[k].t}" was never reached in 120 random playthroughs`);
+    const h=fs.readFileSync(path.join(__dirname,'../docs/cyberquest-'+a.id+'.html'),'utf8');
+    if((h.match(/class="sitebar"/g)||[]).length!==1)no('page should have exactly one site bar');
+    if(/Action Fraud/i.test(h))no('mentions Action Fraud: the UK service is now Report Fraud');
+    if(!(await page.$(`.sitebar nav a.on[href="cyberquest-${a.id}.html"]`)))no(a.name+' is not highlighted in the site bar');
+    if(!idx.includes(`href="cyberquest-${a.id}.html"`))no('landing page does not link to '+a.name);
     if(errs.length)no('browser errors:\n   '+errs.join('\n   '));
-    console.log((bad?'FAIL':'PASS')+'  lockdown  (team adventure, '+acts+' acts)');fail+=bad;await page.close();
+    console.log((bad?'FAIL':'PASS')+`  ${a.id}  (team adventure, ${acts} acts, ${ex.ends.length} endings reached)`);fail+=bad;await ctx.close();
   }
+  if(!only.length)for(const f of ['index.html','CyberQuest.html']){const h=fs.readFileSync(path.join(__dirname,'../docs/',f),'utf8');if((h.match(/class="sitebar"/g)||[]).length!==1){console.log('  ✗ '+f+' should have exactly one site bar');fail++}}
   await browser.close();process.exit(fail?1:0);
 })();

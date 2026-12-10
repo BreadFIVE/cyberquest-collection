@@ -14,7 +14,10 @@ const H=require('./tools/helpers');
    Each quest links to the lesson with the same id (override with learn: 'page.html' in the quest file). */
 const LEARN_BASE='../CyberLearn/';
 
-/* the site bar across the top of every page, matching CyberLearn's. cur = 'quests' | 'lockdown' */
+/* team adventures: story data in adventures/<id>.js, listed (in site-bar order) in adventures/adventures.json */
+const ADVENTURES=JSON.parse(R('adventures/adventures.json'));
+
+/* the site bar across the top of every page, matching CyberLearn's. cur = 'quests' | an adventure id */
 function withSiteBar(html,cur){
   const on=k=>k===cur?' class="on"':'';
   const css=`<!--sitebar--><style>
@@ -28,7 +31,7 @@ function withSiteBar(html,cur){
 @media print{.sitebar{display:none}}
 </style><!--/sitebar-->`;
   const bar=`<!--sitebar--><div class="sitebar"><div class="sitebar-in"><a class="sitelogo" href="index.html">CYBER<span>QUEST</span></a>
-<nav aria-label="CyberQuest"><a href="index.html"${on('quests')}>Quests</a><a href="cyberquest-lockdown.html"${on('lockdown')}>Lockdown</a><a href="${LEARN_BASE}" target="_blank" rel="noopener">CyberLearn ↗</a></nav></div></div><!--/sitebar-->`;
+<nav aria-label="CyberQuest"><a href="index.html"${on('quests')}>Quests</a>${ADVENTURES.map(a=>`<a href="cyberquest-${a.id}.html"${on(a.id)}>${a.name}</a>`).join('')}<a href="${LEARN_BASE}" target="_blank" rel="noopener">CyberLearn ↗</a></nav></div></div><!--/sitebar-->`;
   html=html.replace(/<!--sitebar-->[\s\S]*?<!--\/sitebar-->\n?/g,'');
   return html.replace('</head>',css+'\n</head>').replace(/<body([^>]*)>\n?/,(m,a)=>`<body${a}>\n${bar}\n`);
 }
@@ -108,17 +111,20 @@ ${injectLab(js,q)}
 }
 fs.writeFileSync(path.join(__dirname,'docs/manifest.json'),JSON.stringify(built,null,1));
 
-/* team adventures: hand-written standalone pages in adventures/<id>.html, copied as they are */
-const ADVENTURES=[
-  {id:'lockdown',name:'Lockdown',subtitle:'Incident response story',icon:'🚨',
-   blurb:'A fictional college is hit by ransomware the week before exams. Your team makes the calls across seven acts, and every choice changes what happens next.',
-   meta:'Team adventure &middot; 7 acts &middot; ~60 min'},
-];
+/* team adventures: adventures/engine.html (the shared player) + adventures/<id>.js (one story) = one standalone page */
+const advCount=src=>new Function('S',src+'\n;return [ACTS.length, ACTS[0].clock];')(null);
+const fill=(tpl,map)=>tpl.replace(/\{\{([A-Z]+)\}\}/g,(m,k)=>{if(!(k in map))throw new Error('adventure engine: no value for '+m);return map[k]});
 for(const a of ADVENTURES){
+  const data=R('adventures/'+a.id+'.js');
+  const [acts,clock]=advCount(data);
+  a.acts=acts;a.meta=`Team adventure &middot; ${acts} acts &middot; ~${a.minutes} min`;
   if(ids.length&&!ids.includes(a.id))continue;
+  const v=a.vars;
+  const html=fill(R('adventures/engine.html'),{TITLE:'CyberQuest: '+a.name,NAME:a.name,DESC:a.desc,LOADING:a.loading,LOGO:a.logo,LEARN:a.learn,ACTS:String(acts),CLOCK:clock,FOOTER:a.footer,
+    VARS:`:root{--accent:${v.accent};--ink:${v.ink};--accent-line:${v.accent}66;--accent-bg:${v.accent}14;--glow:${v.glow}}`,DATA:data.trim()});
   const out=`docs/cyberquest-${a.id}.html`;
-  fs.writeFileSync(path.join(__dirname,out),withSiteBar(R('adventures/'+a.id+'.html'),a.id));
-  console.log('copied',out);
+  fs.writeFileSync(path.join(__dirname,out),withSiteBar(html,a.id));
+  console.log('built',out,acts+' acts',(html.length/1024).toFixed(0)+' KB');
 }
 if(!ids.length){
   /* the original day-event page is hand-written; only its site bar is kept up to date here */
