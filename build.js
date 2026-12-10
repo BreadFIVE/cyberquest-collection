@@ -17,7 +17,7 @@ const LEARN_BASE='../CyberLearn/';
 /* team adventures: story data in adventures/<id>.js, listed (in site-bar order) in adventures/adventures.json */
 const ADVENTURES=JSON.parse(R('adventures/adventures.json'));
 
-/* the site bar across the top of every page, matching CyberLearn's. cur = 'quests' | an adventure id */
+/* the site bar across the top of every page, matching CyberLearn's. cur = 'quests' highlights Quests; adventures are listed on the landing page, not here */
 function withSiteBar(html,cur){
   const on=k=>k===cur?' class="on"':'';
   const css=`<!--sitebar--><style>
@@ -31,7 +31,7 @@ function withSiteBar(html,cur){
 @media print{.sitebar{display:none}}
 </style><!--/sitebar-->`;
   const bar=`<!--sitebar--><div class="sitebar"><div class="sitebar-in"><a class="sitelogo" href="index.html">CYBER<span>QUEST</span></a>
-<nav aria-label="CyberQuest"><a href="index.html"${on('quests')}>Quests</a>${ADVENTURES.map(a=>`<a href="cyberquest-${a.id}.html"${on(a.id)}>${a.name}</a>`).join('')}<a href="${LEARN_BASE}" target="_blank" rel="noopener">CyberLearn ↗</a></nav></div></div><!--/sitebar-->`;
+<nav aria-label="CyberQuest"><a href="index.html"${on('quests')}>Quests</a><a href="${LEARN_BASE}" target="_blank" rel="noopener">CyberLearn ↗</a></nav></div></div><!--/sitebar-->`;
   html=html.replace(/<!--sitebar-->[\s\S]*?<!--\/sitebar-->\n?/g,'');
   return html.replace('</head>',css+'\n</head>').replace(/<body([^>]*)>\n?/,(m,a)=>`<body${a}>\n${bar}\n`);
 }
