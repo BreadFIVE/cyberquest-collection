@@ -1,0 +1,74 @@
+[
+ {
+  "id": "lockdown",
+  "name": "Lockdown",
+  "subtitle": "Incident response story",
+  "icon": "🚨",
+  "minutes": 60,
+  "blurb": "A fictional college is hit by ransomware the week before exams. Your team makes the calls across seven acts, and every choice changes what happens next.",
+  "desc": "A choose-your-response incident story played as a team tabletop exercise: a fictional college is hit by phishing-led ransomware across seven acts.",
+  "learn": "../CyberLearn/blueteam.html#incident-response",
+  "logo": "LOCKDOWN",
+  "loading": "Loading the incident file…",
+  "footer": "CyberQuest: Lockdown &middot; Northfield College, its people and NIGHTJAR are fictional.",
+  "vars": {
+   "accent": "#ff5d6c",
+   "ink": "#2b0006",
+   "glow": "#4a162a44"
+  }
+ },
+ {
+  "id": "exposed",
+  "name": "Exposed",
+  "subtitle": "Data breach and disclosure story",
+  "icon": "🔓",
+  "minutes": 65,
+  "blurb": "A 16-year-old finds an online shop's customer files open on the internet and emails to warn them. Fix the leak, face the fallout, and decide how to treat the person who told you.",
+  "desc": "A choose-your-response tabletop exercise: a student reports that a fictional online shop has left its customer files public, and the team handles the breach across eight acts.",
+  "learn": "../CyberLearn/law.html#found-something-responsible-disclosure",
+  "logo": "EXPOSED",
+  "loading": "Loading the case file…",
+  "footer": "CyberQuest: Exposed &middot; Kestrel Kicks, Leo and everyone else in this story are fictional.",
+  "vars": {
+   "accent": "#b58bff",
+   "ink": "#1a0b33",
+   "glow": "#2a164a44"
+  }
+ },
+ {
+  "id": "takeover",
+  "name": "Takeover",
+  "subtitle": "Account hijack and scam story",
+  "icon": "📱",
+  "minutes": 65,
+  "blurb": "Ten days before a teen music festival, scammers hijack its social media account and start selling fake tickets. Get the account back and protect the fans.",
+  "desc": "A choose-your-response tabletop exercise: scammers take over a fictional music festival's social media account and sell fake tickets to fans across eight acts.",
+  "learn": "../CyberLearn/safety.html#when-something-goes-wrong",
+  "logo": "TAKEOVER",
+  "loading": "Loading the crew chat…",
+  "footer": "CyberQuest: Takeover &middot; Riverside Sound, Flocker, Neon Harbour and everyone in this story are fictional.",
+  "vars": {
+   "accent": "#ff7ac8",
+   "ink": "#33001f",
+   "glow": "#4a163a44"
+  }
+ },
+ {
+  "id": "signal",
+  "name": "Signal Failure",
+  "subtitle": "Supply chain attack story",
+  "icon": "🚋",
+  "minutes": 65,
+  "blurb": "On derby day, attackers get into a city's tram network through the company that maintains its ticket machines. Keep 40,000 fans moving, and keep them safe.",
+  "desc": "A choose-your-response tabletop exercise: attackers reach a fictional tram network through a supplier's remote support tool on match day, across eight acts.",
+  "learn": "../CyberLearn/network.html#where-security-comes-in",
+  "logo": "SIGNAL FAILURE",
+  "loading": "Loading the control room…",
+  "footer": "CyberQuest: Signal Failure &middot; Harbourline, Portmere, TicketPoint and everyone in this story are fictional.",
+  "vars": {
+   "accent": "#ffa53d",
+   "ink": "#2b1600",
+   "glow": "#4a2a1044"
+  }
+ }
+]

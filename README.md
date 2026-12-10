@@ -20,8 +20,11 @@ Single-file capture-the-flag challenge sets for GCSE and T-level students. Each 
 | Adventure | Topic | Length |
 |---|---|---|
 | [`cyberquest-lockdown.html`](docs/cyberquest-lockdown.html) | **Lockdown**: an incident response choose-your-own-adventure. A fictional college is hit by ransomware the week before exams and the team makes the calls across seven acts | ~60 min |
+| [`cyberquest-exposed.html`](docs/cyberquest-exposed.html) | **Exposed**: a 16-year-old reports that an online shop's customer files are public. Contain the leak, handle credential stuffing and scam texts, tell customers, and decide how to treat the person who warned you (responsible disclosure) across eight acts | ~65 min |
+| [`cyberquest-takeover.html`](docs/cyberquest-takeover.html) | **Takeover**: scammers hijack a teen music festival's social media account with a fake "copyright strike" and sell fake tickets. Recover the account, support fans who lost money, and lock everything down across eight acts | ~65 min |
+| [`cyberquest-signal.html`](docs/cyberquest-signal.html) | **Signal Failure**: on derby day, attackers reach a city tram network through a supplier's remote support tool (a supply chain attack). Balance passenger safety, service and honesty across eight acts | ~65 min |
 
-Adventures have no flags. Teams discuss each act, choose, and four hidden meters (trust, data safety, cost, morale) decide the ending. Lockdown links to the matching [CyberLearn](../CyberLearn/) lesson.
+Adventures have no flags. Teams discuss each act, choose, and four hidden meters decide which of three endings they get. Earlier choices lock or unlock later ones, every act has three reading levels (Secondary, College, University) and an optional decision timer. Each adventure links to the matching [CyberLearn](../CyberLearn/) lesson.
 
 Every category from the original day event now has its own deep dive. Adding another quest takes a single data file (see below).
 
@@ -45,7 +48,7 @@ Every category from the original day event now has its own deep dive. Adding ano
 engine/        the shared engine: style.css, body.html, core.js, toolkit.js, widgets.js, lab.js
 quests/        one data file per quest (plus optional <quest>.widgets.js for quest-specific mini-apps)
 tools/         build helpers and the test harness
-adventures/    hand-written standalone team adventures, copied into docs/ by the build
+adventures/    team adventures: engine.html (the shared player) + one story file per adventure
 docs/          the built, ready-to-publish files (what GitHub Pages serves)
 build.js       assembles engine + quest data into one standalone HTML file per quest
 ```
@@ -95,7 +98,14 @@ Then `npm run build` and write `tools/checks/<id>.js` so the test proves every p
 
 ### Adding a team adventure
 
-Adventures are standalone pages, not engine quests. Put the page in `adventures/<id>.html`, add an entry to `ADVENTURES` in `build.js` (it becomes a card on the landing page), then `npm run build` copies it to `docs/cyberquest-<id>.html`.
+Every adventure uses the same player, `adventures/engine.html` (layout, styles, the welcome screen, branching, meters, timer, undo, ending and debrief). A story is one data file, `adventures/<id>.js`, that defines:
+
+* `CFG`: the welcome text, meter names and starting values, roles and session timing
+* `ACTS`: the acts. Each has `text`, `ev` (evidence) and `q`/`d`/`talk` written for the three levels, four choices with `fx` meter changes, `flag`s that later acts react to, and optional `lock`/`unlock` rules
+* `ENDS` and `ENDING(m)`: three endings and the rule that picks one, plus `DEB` (debrief questions) and `epilogue()`
+* optionally `ADJUST(c, fx)` for a choice whose result depends on earlier ones
+
+`adventures/lockdown.js` is the reference example. Add the adventure to `adventures/adventures.json` (it becomes a landing page card and a site bar link), then `npm run build` makes `docs/cyberquest-<id>.html`. `npm test` plays 120 random paths through every adventure and fails if any choice or ending can never be reached, or if the timed-out default choice could ever be locked.
 
 ### Content rules
 
