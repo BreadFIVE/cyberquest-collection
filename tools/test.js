@@ -20,7 +20,8 @@ const story=id=>new Function('S',fs.readFileSync(path.join(__dirname,'../adventu
     await page.goto('file://'+path.resolve(__dirname,'../docs/cyberquest-'+q.id+'.html'));
     await page.fill('#teamname','TestTeam');await page.click('#startbtn');
     const total=q.challenges.reduce((a,c)=>a+c.pts,0);let bad=0;
-    for(const h of ['index.html',...ADV.map(a=>`cyberquest-${a.id}.html`),'../CyberLearn/'])if(!(await page.$(`.sitebar nav a[href="${h}"]`))){console.log('  ✗ site bar has no link to',h);bad++}
+    if(await page.$('.sitebar nav a[href^="cyberquest-"]')){console.log('  ✗ site bar should not link to the team adventures');bad++}
+    for(const h of ['index.html','../CyberLearn/'])if(!(await page.$(`.sitebar nav a[href="${h}"]`))){console.log('  ✗ site bar has no link to',h);bad++}
     if(!(await page.$('a.back[href="index.html"]'))){console.log('  ✗ no link back to the CyberQuest landing page');bad++}
     const learn='../CyberLearn/'+(q.learn||q.id+'.html');
     if(!(await page.$(`a.back[href="${learn}"]`))){console.log('  ✗ no link to the CyberLearn lesson',learn);bad++}
@@ -99,7 +100,8 @@ const story=id=>new Function('S',fs.readFileSync(path.join(__dirname,'../adventu
     const h=fs.readFileSync(path.join(__dirname,'../docs/cyberquest-'+a.id+'.html'),'utf8');
     if((h.match(/class="sitebar"/g)||[]).length!==1)no('page should have exactly one site bar');
     if(/Action Fraud/i.test(h))no('mentions Action Fraud: the UK service is now Report Fraud');
-    if(!(await page.$(`.sitebar nav a.on[href="cyberquest-${a.id}.html"]`)))no(a.name+' is not highlighted in the site bar');
+    if(!(await page.$('.sitebar nav a[href="index.html"]')))no('site bar has no link to the landing page');
+    if(await page.$('.sitebar nav a[href^="cyberquest-"]'))no('site bar should not link to the team adventures');
     if(!idx.includes(`href="cyberquest-${a.id}.html"`))no('landing page does not link to '+a.name);
     if(errs.length)no('browser errors:\n   '+errs.join('\n   '));
     console.log((bad?'FAIL':'PASS')+`  ${a.id}  (team adventure, ${acts} acts, ${ex.ends.length} endings reached)`);fail+=bad;await ctx.close();

@@ -105,7 +105,7 @@ Every adventure uses the same player, `adventures/engine.html` (layout, styles, 
 * `ENDS` and `ENDING(m)`: three endings and the rule that picks one, plus `DEB` (debrief questions) and `epilogue()`
 * optionally `ADJUST(c, fx)` for a choice whose result depends on earlier ones
 
-`adventures/lockdown.js` is the reference example. Add the adventure to `adventures/adventures.json` (it becomes a landing page card and a site bar link), then `npm run build` makes `docs/cyberquest-<id>.html`. `npm test` plays 120 random paths through every adventure and fails if any choice or ending can never be reached, or if the timed-out default choice could ever be locked.
+`adventures/lockdown.js` is the reference example. Add the adventure to `adventures/adventures.json` (it becomes a card in the landing page's Team adventures section), then `npm run build` makes `docs/cyberquest-<id>.html`. `npm test` plays 120 random paths through every adventure and fails if any choice or ending can never be reached, or if the timed-out default choice could ever be locked.
 
 ### Content rules
 
